@@ -9,6 +9,7 @@ import TicketsPage from "@/components/dashboard/tickets-page";
 import WelcomePage from "@/components/dashboard/welcome-page";
 import AuditLogsPage from "@/components/dashboard/audit-logs-page";
 import FeaturesPage from "@/components/dashboard/features-page";
+import ModerationPage from "@/components/dashboard/moderation-page";
 import {
   Activity,
   ArrowDownUp,
@@ -507,6 +508,8 @@ export default function DashboardShell({
             <AuditLogsPage guildId={serverId} />
           ) : activePage === "Features" ? (
             <FeaturesPage guildId={serverId} />
+          ) : activePage === "Moderation" ? (
+            <ModerationPage guildId={serverId} />
           ) : (
             <section className="panel placeholder-panel">
               <div className="empty-icon">
