@@ -15,7 +15,7 @@ export default function RolesPage({guildId}:{guildId:string}){
   catch(e){setError(e instanceof Error?e.message:"Could not load role settings.");}
   finally{setLoading(false);}
  },[guildId]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void Promise.resolve().then(load);},[load]);
  function setAuto(key:keyof Data["automation"],value:string){setData(old=>({...old,automation:{...old.automation,[key]:value||null}}));setNotice("");}
  async function save(){
   setSaving(true);setError("");setNotice("");
