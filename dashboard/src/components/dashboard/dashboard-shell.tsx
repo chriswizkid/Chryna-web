@@ -8,6 +8,7 @@ import type { DiscordUser } from "@/lib/discord-auth";
 import TicketsPage from "@/components/dashboard/tickets-page";
 import WelcomePage from "@/components/dashboard/welcome-page";
 import AuditLogsPage from "@/components/dashboard/audit-logs-page";
+import FeaturesPage from "@/components/dashboard/features-page";
 import {
   Activity,
   ArrowDownUp,
@@ -501,6 +502,8 @@ export default function DashboardShell({
             <WelcomePage guildId={serverId} />
           ) : activePage === "Audit Logs" ? (
             <AuditLogsPage guildId={serverId} />
+          ) : activePage === "Features" ? (
+            <FeaturesPage guildId={serverId} />
           ) : (
             <section className="panel placeholder-panel">
               <div className="empty-icon">
