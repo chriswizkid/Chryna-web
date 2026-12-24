@@ -82,7 +82,11 @@ function toTypeDraft(type: TicketType): TypeDraft {
     ticket_type_id: type.ticket_type_id, panel_id: type.panel_id, type_key: type.type_key,
     label: type.label, description: type.description ?? "", emoji: type.emoji ?? "",
     button_style: type.button_style ?? "primary", category_id: type.category_id ?? "",
-    requirements: req, questions: Array.isArray(type.questions) ? type.questions : [],
+    requirements: req, questions: Array.isArray(type.questions) ? type.questions.map((question) => ({
+      label: question.label ?? "", style: question.style === "paragraph" ? "paragraph" : "short",
+      required: question.required !== false, maxLength: Number(question.maxLength) || 500,
+      ...(question.placeholder ? { placeholder: question.placeholder } : {}),
+    })) : [],
     access_role_ids: type.access_role_ids ?? [], mention_role_ids: type.mention_role_ids ?? [],
     permission_mode: type.permission_mode ?? "access", enabled: type.enabled,
     sort_order: type.sort_order ?? 0,
