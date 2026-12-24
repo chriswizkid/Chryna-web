@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
   try {
     const db = getDb();
-    const [panels, types, tickets] = await Promise.all([
+    const [panels, types, tickets, transcripts] = await Promise.all([
       db.query(
         `SELECT panel_id, name, mode, panel_channel_id, panel_message_id,
                 log_channel_id, title, description, color, enabled, settings,
@@ -46,6 +46,14 @@ export async function GET(_request: Request, { params }: RouteContext) {
          LIMIT 50`,
         [guildId],
       ),
+      db.query(
+        `SELECT ticket_id, channel_id, message_count, created_at, file_name, created_by
+         FROM ticket_transcripts
+         WHERE guild_id=$1 AND created_at >= NOW() - INTERVAL '7 days' AND octet_length(content) > 0
+         ORDER BY created_at DESC
+         LIMIT 50`,
+        [guildId],
+      ),
     ]);
 
     return NextResponse.json(
@@ -53,6 +61,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
         panels: panels.rows,
         types: types.rows,
         tickets: tickets.rows,
+        transcripts: transcripts.rows,
         access: {
           canManageGuild: authorization.access.canManageGuild,
           canManageBot: authorization.access.canManageBot,
