@@ -200,6 +200,14 @@ export default function TicketsPage({ guildId }: { guildId: string }) {
             <label className="ticket-form-wide">Panel description<textarea rows={3} value={panelDraft.description} maxLength={4000} onChange={(e) => setPanelDraft({ ...panelDraft, description: e.target.value })} /></label>
           </div>
           <div className="ticket-editor-section">
+            <h4>Panel display options</h4>
+            <label className="ticket-check"><input type="checkbox" checked={panelDraft.settings.showTypeDescriptions !== false} onChange={(e) => setPanelDraft({ ...panelDraft, settings: { ...panelDraft.settings, showTypeDescriptions: e.target.checked } })} /> Show ticket type descriptions in the embed</label>
+            <div className="ticket-form-grid">
+              <label>Single mode button label<input value={String(panelDraft.settings.buttonLabel ?? "Create Ticket")} maxLength={80} onChange={(e) => setPanelDraft({ ...panelDraft, settings: { ...panelDraft.settings, buttonLabel: e.target.value } })} /></label>
+              <label>Selective mode placeholder<input value={String(panelDraft.settings.selectPlaceholder ?? "Select a ticket type")} maxLength={150} onChange={(e) => setPanelDraft({ ...panelDraft, settings: { ...panelDraft.settings, selectPlaceholder: e.target.value } })} /></label>
+            </div>
+          </div>
+          <div className="ticket-editor-section">
             <h4>Transcript settings</h4>
             <label className="ticket-check"><input type="checkbox" checked={panelDraft.transcript_enabled} onChange={(e) => setPanelDraft({ ...panelDraft, transcript_enabled: e.target.checked })} /> Generate and deliver transcripts when a ticket is closed</label>
             <div className="ticket-form-grid">
