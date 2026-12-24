@@ -5,6 +5,14 @@ import { requireGuildAccess } from "@/lib/require-guild-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ guildId: string }> };
+type SavedSettings = {
+  [key: string]: unknown;
+  spam?: Record<string, unknown>;
+  mentions?: Record<string, unknown>;
+  caps?: Record<string, unknown>;
+  emoji?: Record<string, unknown>;
+  links?: Record<string, unknown>;
+};
 const snowflake = /^\d{17,20}$/;
 const defaults = {
   enabled: false,
@@ -48,7 +56,7 @@ export async function GET(_request: Request, { params }: Context) {
         [guildId],
       ),
     ]);
-    const saved = config.rows[0]?.automod ?? {};
+    const saved = (config.rows[0]?.automod ?? {}) as SavedSettings;
     return NextResponse.json({
       settings: { ...defaults, ...saved,
         spam: { ...defaults.spam, ...(saved.spam ?? {}) },
