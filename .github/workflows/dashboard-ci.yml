@@ -1,0 +1,39 @@
+name: Chryna Dashboard Checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dashboard/**"
+      - ".github/workflows/dashboard-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "dashboard/**"
+      - ".github/workflows/dashboard-ci.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    env:
+      DISCORD_CLIENT_ID: "000000000000000000"
+      DISCORD_CLIENT_SECRET: "ci-placeholder-secret"
+      DISCORD_REDIRECT_URI: "http://localhost:3000/api/auth/discord/callback"
+      SESSION_SECRET: "ci-only-session-secret-that-is-long-enough-for-builds"
+      DISCORD_BOT_TOKEN: "ci-placeholder-token"
+      CHRYNA_OWNER_IDS: "000000000000000001,000000000000000002,000000000000000003"
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/chryna"
+      PGSSLMODE: "disable"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
