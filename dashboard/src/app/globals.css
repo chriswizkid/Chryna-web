@@ -1744,3 +1744,33 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Ticket editor controls */
+.ticket-toolbar,.ticket-editor-actions,.ticket-row-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ticket-editor{margin:18px 0;padding:22px;display:flex;flex-direction:column;gap:18px}
+.ticket-editor .panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.ticket-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ticket-form-grid label,.ticket-editor-section>label:not(.ticket-check),.ticket-question-editor label{display:flex;flex-direction:column;gap:7px;color:var(--muted,#a6a4bb);font-size:13px}
+.ticket-form-grid input,.ticket-form-grid select,.ticket-form-grid textarea,.ticket-editor input:not([type=checkbox]):not([type=color]),.ticket-editor select,.ticket-editor textarea{width:100%;min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(9,10,22,.55);color:var(--foreground,#f7f6ff);padding:10px 12px;font:inherit;outline:none}
+.ticket-editor input:focus,.ticket-editor select:focus,.ticket-editor textarea:focus{border-color:rgba(155,135,255,.7);box-shadow:0 0 0 3px rgba(139,112,255,.12)}
+.ticket-form-grid input[type=color]{width:100%;height:42px;padding:4px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(9,10,22,.55)}
+.ticket-form-wide{grid-column:1/-1}
+.ticket-editor-section{border-top:1px solid rgba(255,255,255,.09);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.ticket-editor-section h4{margin:0;font-size:14px}
+.ticket-editor-section p,.ticket-editor-section small,.ticket-editor-help{margin:0;color:var(--muted,#a6a4bb);font-size:12px;line-height:1.6}
+.ticket-check{display:flex;align-items:center;gap:9px;color:var(--muted,#c2bfd4);font-size:13px}
+.ticket-check input{accent-color:#9b87ff}
+.ticket-role-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ticket-role-columns>div{max-height:230px;overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ticket-role-columns strong{font-size:13px;margin-bottom:3px}
+.ticket-question-editor{display:grid;grid-template-columns:minmax(180px,2fr) minmax(130px,1fr) minmax(160px,1.5fr) auto auto;align-items:end;gap:10px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025)}
+.ticket-editor-actions{justify-content:flex-end;padding-top:4px}
+.ticket-row-actions{margin-left:auto}
+.ticket-editor .icon-button{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:inherit;border-radius:9px;padding:8px;cursor:pointer}
+.ticket-editor .icon-button.danger,.ticket-row-actions .danger,.ticket-editor .text-button.danger{color:#ff8d9d}
+.ticket-editor .text-button{border:0;background:transparent;color:#b9aaff;cursor:pointer;font-size:12px}
+.ticket-editor button:disabled{opacity:.5;cursor:not-allowed}
+.ticket-editor .primary-button{display:inline-flex;align-items:center;gap:8px}
+.ticket-editor .subtle-button{display:inline-flex;align-items:center;gap:7px}
+@media(max-width:760px){.ticket-form-grid,.ticket-role-columns{grid-template-columns:1fr}.ticket-question-editor{grid-template-columns:1fr 1fr}.ticket-question-editor label:first-child{grid-column:1/-1}.ticket-form-wide{grid-column:auto}}
