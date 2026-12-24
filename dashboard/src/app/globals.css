@@ -1814,3 +1814,19 @@ textarea:focus-visible {
 .audit-event-row strong{font-size:13px}
 .audit-event-row small{font-size:12px;color:var(--muted,#a6a4bb)}
 .audit-event-row input{accent-color:#9b87ff;width:16px;height:16px}
+
+
+.features-dashboard-content{display:flex;flex-direction:column;gap:18px}
+.features-editor{padding:22px;display:flex;flex-direction:column;gap:18px}
+.features-editor .panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.features-list{display:flex;flex-direction:column;gap:9px}
+.feature-row{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025);cursor:pointer}
+.feature-row-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(139,112,255,.12);color:#c1b2ff;flex:none}
+.feature-row-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.feature-row-copy strong{font-size:13px}
+.feature-row-copy small{font-size:12px;color:var(--muted,#a6a4bb)}
+.feature-state{font-size:11px;padding:4px 8px;border-radius:999px}
+.feature-state.on{color:#9de4bd;background:rgba(65,190,125,.1)}
+.feature-state.off{color:#e5a1ac;background:rgba(230,90,110,.1)}
+.feature-row input{accent-color:#9b87ff;width:16px;height:16px;flex:none}
+@media(max-width:620px){.feature-row{gap:8px;flex-wrap:wrap}.feature-row-copy{flex-basis:calc(100% - 60px)}.feature-state{margin-left:46px}}
