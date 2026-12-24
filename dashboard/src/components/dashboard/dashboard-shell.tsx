@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { DiscordUser } from "@/lib/discord-auth";
 import TicketsPage from "@/components/dashboard/tickets-page";
+import WelcomePage from "@/components/dashboard/welcome-page";
 import {
   Activity,
   ArrowDownUp,
@@ -495,6 +496,8 @@ export default function DashboardShell({
             </>
           ) : activePage === "Tickets" ? (
             <TicketsPage guildId={serverId} />
+          ) : activePage === "Welcome & Goodbye" ? (
+            <WelcomePage guildId={serverId} />
           ) : (
             <section className="panel placeholder-panel">
               <div className="empty-icon">
