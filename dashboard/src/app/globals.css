@@ -1878,3 +1878,25 @@ textarea:focus-visible {
 .invite-count-grid span{font-size:12px;color:var(--muted,#a6a4bb)}
 .invite-count-grid strong{font-size:26px}
 @media(max-width:620px){.invite-count-grid{grid-template-columns:1fr}}
+
+
+.automod-dashboard-content{display:flex;flex-direction:column;gap:18px}
+.automod-card{padding:20px;display:flex;flex-direction:column;gap:13px}
+.automod-card h3{margin:0;display:flex;align-items:center;gap:8px;font-size:15px}
+.automod-card>p{margin:-6px 0 2px;color:var(--muted,#a6a4bb);font-size:12px;line-height:1.6}
+.automod-main-card .panel-heading,.automod-events-card .panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.automod-main-card .panel-heading h3{margin:0 0 6px}
+.automod-main-card .panel-heading p{margin:0;color:var(--muted,#a6a4bb);font-size:12px}
+.automod-status,.automod-count{font-size:11px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted,#a6a4bb);white-space:nowrap}
+.automod-status.active{background:rgba(65,190,125,.12);color:#9de4bd}
+.automod-rule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.automod-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.025);font-size:13px}
+.automod-toggle input{width:17px;height:17px;accent-color:#9b87ff;flex:none}
+.automod-card>label:not(.automod-toggle),.automod-fields label{display:flex;flex-direction:column;gap:7px;color:var(--muted,#a6a4bb);font-size:12px}
+.automod-card input:not([type=checkbox]),.automod-card textarea,.automod-card select,.automod-fields input{width:100%;min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(9,10,22,.62);color:var(--foreground,#f7f6ff);padding:10px 12px;font:inherit}
+.automod-card select[multiple]{min-height:120px}
+.automod-card textarea{resize:vertical}
+.automod-card small,.automod-note{color:var(--muted,#a6a4bb);font-size:11px;line-height:1.6}
+.automod-note{border:1px solid rgba(155,135,255,.14);border-radius:10px;padding:11px 12px;background:rgba(128,105,255,.045)}
+.automod-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:780px){.automod-rule-grid{grid-template-columns:1fr}.automod-fields{grid-template-columns:1fr}}
