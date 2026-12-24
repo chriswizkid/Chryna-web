@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: Context) {
 
   try {
     const db = getDb();
-    const [config, panels, types, customCommands] = await Promise.all([
+    const [config, panels, customCommands, types] = await Promise.all([
       db.query(
         "SELECT prefix,modules,welcome,goodbye,invite_tracking,audit_logs,automod,role_automation,role_manager_ids FROM guild_configs WHERE guild_id=$1 LIMIT 1",
         [guildId],
