@@ -14,7 +14,7 @@ export default function CustomCommandsPage({guildId}:{guildId:string}){
   try{const [a,b]=await Promise.all([fetch("/api/dashboard/"+guildId+"/custom-commands",{cache:"no-store"}),fetch("/api/dashboard/"+guildId+"/ticket-resources",{cache:"no-store"})]);const [data,res]=await Promise.all([a.json(),b.json()]);if(!a.ok)throw new Error(data.error||"Could not load custom commands.");if(!b.ok)throw new Error(res.error||"Could not load roles and channels.");setCommands(data.commands||[]);setLimit(data.limit||25);setPlan(data.plan||"free");setRoles(res.roles||[]);setChannels((res.channels||[]).filter((c:Channel&{type?:number})=>c.type===0));}
   catch(e){setError(e instanceof Error?e.message:"Could not load custom commands.");}finally{setLoading(false);}
  },[guildId]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void Promise.resolve().then(load);},[load]);
  function patch<K extends keyof Editor>(key:K,value:Editor[K]){setEditor(old=>({...old,[key]:value}));setNotice("");}
  function edit(row:Command){setEditor(fromRow(row));setError("");setNotice("");}
  function newCommand(){setEditor({...blank});setError("");setNotice("");}
