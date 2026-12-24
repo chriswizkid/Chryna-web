@@ -16,6 +16,8 @@ import InviteTrackingPage from "@/components/dashboard/invite-tracking-page";
 import AutoModPage from "@/components/dashboard/automod-page";
 import HealthPage from "@/components/dashboard/health-page";
 import BackupPage from "@/components/dashboard/backup-page";
+import RolesPage from "@/components/dashboard/roles-page";
+import CustomCommandsPage from "@/components/dashboard/custom-commands-page";
 import {
   Activity,
   Archive,
@@ -57,6 +59,8 @@ const navigation = [
       { name: "Features", icon: Blocks },
       { name: "Moderation", icon: ShieldCheck },
       { name: "AutoMod", icon: ShieldAlert },
+      { name: "Custom Commands", icon: Command },
+      { name: "Roles & Members", icon: Users },
     ],
   },
   {
@@ -108,6 +112,8 @@ const pageDescriptions: Record<string, string> = {
   Features: "Choose which Chryna features are enabled in this server.",
   Moderation: "Review moderation tools and server moderation activity.",
   AutoMod: "Configure automatic protection for your community.",
+  "Custom Commands": "Build custom server commands, responses and role actions.",
+  "Roles & Members": "Configure join and boost roles and delegate role management safely.",
   Tickets: "Set up ticket panels and manage member support requests.",
   "Invite Tracking": "Track which invite links bring members into your server.",
   "Welcome & Goodbye": "Manage the messages members see when they join or leave.",
@@ -530,6 +536,10 @@ export default function DashboardShell({
             <InviteTrackingPage guildId={serverId} />
           ) : activePage === "AutoMod" ? (
             <AutoModPage guildId={serverId} />
+          ) : activePage === "Custom Commands" ? (
+            <CustomCommandsPage guildId={serverId} />
+          ) : activePage === "Roles & Members" ? (
+            <RolesPage guildId={serverId} />
           ) : activePage === "Health Check" ? (
             <HealthPage guildId={serverId} />
           ) : activePage === "Backups" ? (
