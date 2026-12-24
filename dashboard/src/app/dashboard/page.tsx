@@ -1,0 +1,37 @@
+import { redirect } from "next/navigation";
+import DashboardShell from "@/components/dashboard/dashboard-shell";
+import { getSession, sessionNeedsRefresh } from "@/lib/discord-auth";
+import { resolveDashboardGuildAccess } from "@/lib/discord-permissions";
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ server?: string }>;
+}) {
+  const session = await getSession();
+  if (!session) redirect("/api/auth/discord/login");
+
+  const { server: serverId } = await searchParams;
+  if (!serverId || !/^\d{17,20}$/.test(serverId)) redirect("/servers");
+  if (sessionNeedsRefresh(session)) {
+    redirect(`/api/auth/refresh?returnTo=${encodeURIComponent(`/dashboard?server=${serverId}`)}`);
+  }
+
+  const result = await resolveDashboardGuildAccess(
+    session.user,
+    session.accessToken,
+    serverId,
+  );
+
+  if (result.status !== "ok") redirect("/servers");
+
+  return (
+    <DashboardShell
+      serverId={serverId}
+      serverName={result.access.guildName}
+      isGlobalOwner={result.access.isGlobalOwner}
+      canAccessStaffChat={result.access.canAccessStaffChat}
+      user={session.user}
+    />
+  );
+}
