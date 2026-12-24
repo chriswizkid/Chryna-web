@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { DiscordUser } from "@/lib/discord-auth";
@@ -127,8 +127,30 @@ export default function DashboardShell({
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
   const [activePage, setActivePage] = useState("Home");
   const [search, setSearch] = useState("");
+  const [liveStatus, setLiveStatus] = useState<{ online: boolean; guildCount: number; totalMembers: number; activeTickets: number; lastHeartbeatAt: string | null } | null>(null);
 
-  void serverId;
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch(`/api/dashboard/${serverId}/status`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Status unavailable");
+        const data = await response.json();
+        if (active) setLiveStatus({
+          online: Boolean(data.bot?.online),
+          guildCount: Number(data.bot?.guildCount ?? 0),
+          totalMembers: Number(data.bot?.totalMembers ?? 0),
+          activeTickets: Number(data.tickets?.active ?? 0),
+          lastHeartbeatAt: data.bot?.lastHeartbeatAt ?? null,
+        });
+      } catch {
+        if (active) setLiveStatus(null);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 20_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [serverId]);
 
   // These must be replaced by verified server-side session permissions.
   // Do not change them to true to grant access.
@@ -359,7 +381,7 @@ export default function DashboardShell({
 
             <div className="heading-status">
               <span className="status-indicator" />
-              Awaiting bot connection
+              {liveStatus?.online ? "Bot connected · Live" : "Bot offline · Checking connection"}
             </div>
           </div>
 
@@ -390,17 +412,22 @@ export default function DashboardShell({
               <section className="metrics-grid">
                 {metrics.map((metric) => {
                   const Icon = metric.icon;
-
+                  const value =
+                    metric.label === "SERVER MEMBERS" ? (liveStatus ? liveStatus.totalMembers.toLocaleString() : "—") :
+                    metric.label === "ACTIVE TICKETS" ? (liveStatus ? liveStatus.activeTickets.toLocaleString() : "—") :
+                    metric.label === "BOT UPTIME" ? (liveStatus?.online ? "Online" : "Offline") : metric.value;
+                  const detail =
+                    metric.label === "SERVER MEMBERS" ? (liveStatus ? "Across Chryna-connected servers" : "Waiting for bot heartbeat") :
+                    metric.label === "ACTIVE TICKETS" ? (liveStatus ? "Open tickets in this server" : "Waiting for database connection") :
+                    metric.label === "BOT UPTIME" ? (liveStatus?.online ? "Heartbeat received within 90 seconds" : "No recent heartbeat") : metric.detail;
                   return (
                     <article className="metric-card" key={metric.label}>
                       <div className="metric-top">
                         <span>{metric.label}</span>
-                        <div className="metric-icon">
-                          <Icon size={18} />
-                        </div>
+                        <div className="metric-icon"><Icon size={18} /></div>
                       </div>
-                      <strong>{metric.value}</strong>
-                      <p>{metric.detail}</p>
+                      <strong>{value}</strong>
+                      <p>{detail}</p>
                     </article>
                   );
                 })}
