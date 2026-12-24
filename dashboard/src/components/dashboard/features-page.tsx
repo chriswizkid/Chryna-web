@@ -53,7 +53,7 @@ export default function FeaturesPage({ guildId }: { guildId: string }) {
     } finally { setSaving(false); }
   }
 
-  if (loading) return <section className="panel placeholder-panel"><RefreshCw className="servers-spinner" size={22} /><h3>Loading features</h3><p>Reading this server's Chryna module settings.</p></section>;
+  if (loading) return <section className="panel placeholder-panel"><RefreshCw className="servers-spinner" size={22} /><h3>Loading features</h3><p>Reading this server&apos;s Chryna module settings.</p></section>;
 
   return (
     <div className="features-dashboard-content">
