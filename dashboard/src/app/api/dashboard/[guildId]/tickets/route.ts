@@ -47,10 +47,11 @@ export async function GET(_request: Request, { params }: RouteContext) {
         [guildId],
       ),
       db.query(
-        `SELECT ticket_id, channel_id, message_count, created_at, file_name, created_by
-         FROM ticket_transcripts
-         WHERE guild_id=$1 AND created_at >= NOW() - INTERVAL '7 days' AND octet_length(content) > 0
-         ORDER BY created_at DESC
+        `SELECT tr.ticket_id, t.ticket_number, tr.channel_id, tr.message_count, tr.created_at, tr.file_name, tr.created_by
+         FROM ticket_transcripts tr
+         JOIN tickets t ON t.id=tr.ticket_id AND t.guild_id=tr.guild_id
+         WHERE tr.guild_id=$1 AND tr.created_at >= NOW() - INTERVAL '7 days' AND octet_length(tr.content) > 0
+         ORDER BY tr.created_at DESC
          LIMIT 50`,
         [guildId],
       ),
