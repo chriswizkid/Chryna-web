@@ -22,12 +22,12 @@ function ids(value: unknown) {
 }
 function questions(value: unknown) {
   if (!Array.isArray(value) || value.length > 12) return null;
-  const result = [];
+  const result: Array<{ label: string; style: "short" | "paragraph"; required: boolean; maxLength: number; placeholder?: string }> = [];
   for (const raw of value) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const q = raw as Record<string, unknown>;
     const label = text(q.label ?? q.question, 45);
-    const style = q.style === "paragraph" ? "paragraph" : "short";
+    const style: "short" | "paragraph" = q.style === "paragraph" ? "paragraph" : "short";
     const maxLength = Math.min(1000, Math.max(1, Number(q.maxLength) || 500));
     if (!label) return null;
     result.push({
@@ -96,7 +96,7 @@ export async function POST(request: Request, { params }: Context) {
       if (transcriptMode !== "existing" && transcriptChannelId) return fail("Only an existing transcript destination can have a channel ID.");
       if (logChannelId && !idPattern.test(logChannelId)) return fail("Choose a valid log channel.");
       if (!Number.isInteger(color) || color < 0 || color > 16777215) return fail("Choose a valid panel colour.");
-      let resources;
+      let resources: Awaited<ReturnType<typeof loadGuildResources>>;
       try { resources = await loadGuildResources(guildId); }
       catch { return fail("Could not verify this server's channels and roles. Check the bot's access.", 502); }
       if (resources.channels.get(channelId) !== 0) return fail("The panel destination must be a text channel.");
