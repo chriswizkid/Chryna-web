@@ -1934,3 +1934,15 @@ textarea:focus-visible {
 .health-disconnected{padding:28px;display:flex;align-items:center;flex-direction:column;gap:10px;text-align:center}
 .health-disconnected p{margin:0;color:var(--muted,#a6a4bb);font-size:12px}
 @media(max-width:760px){.health-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.health-summary{align-items:flex-start;flex-wrap:wrap}.health-pill{margin-left:56px}}
+
+
+.backup-dashboard-content{display:flex;flex-direction:column;gap:18px}
+.backup-card{max-width:760px;padding:26px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.backup-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:rgba(139,112,255,.13);color:#c8baff}
+.backup-card h3{margin:0;font-size:17px}
+.backup-card>p{margin:0;color:var(--muted,#a6a4bb);font-size:13px;line-height:1.7;max-width:620px}
+.backup-includes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;padding:15px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
+.backup-includes span{display:flex;align-items:center;gap:8px;font-size:12px;color:#c5bddf}
+.backup-includes svg{color:#9de4bd;flex:none}
+.backup-warning{border:1px solid rgba(229,160,75,.17);background:rgba(229,160,75,.05);border-radius:11px;padding:12px;color:#d9bf98;font-size:11px;line-height:1.7}
+@media(max-width:620px){.backup-includes{grid-template-columns:1fr}}
