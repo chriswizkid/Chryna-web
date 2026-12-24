@@ -54,7 +54,7 @@ export async function GET(_request: Request, { params }: Context) {
     const guild = await guildResponse.json() as { name: string; owner_id: string };
     const member = await memberResponse.json() as { roles: string[] };
     const channels = await channelsResponse.json() as Array<{ id: string; type: number }>;
-    const roles = await rolesResponse.json() as Array<{ id: string; name: string; position: number }>;
+    const roles = await rolesResponse.json() as Array<{ id: string; name: string; position: number; permissions: string }>;
     const permissions = roles
       .filter((role) => role.id === guildId || member.roles.includes(role.id))
       .reduce((value, role) => value | BigInt(role.permissions), 0n);
