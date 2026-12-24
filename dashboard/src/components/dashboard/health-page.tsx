@@ -51,7 +51,7 @@ export default function HealthPage({ guildId }: { guildId: string }) {
           <article className="panel"><span>Highest bot role</span><strong>{data.highestRole?.name ?? "Not found"}</strong></article>
         </div>
         <section className="panel health-check-list">
-          <div className="panel-heading"><div><h3>Required permissions</h3><p>These permissions support Chryna's dashboard features.</p></div><CircleHelp size={18} /></div>
+          <div className="panel-heading"><div><h3>Required permissions</h3><p>These permissions support Chryna&apos;s dashboard features.</p></div><CircleHelp size={18} /></div>
           {data.checks.map((check) => <div className="health-check-row" key={check.name}>
             <span className={check.ok ? "health-check-icon ok" : "health-check-icon missing"}>{check.ok ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}</span>
             <span><strong>{check.name}</strong><small>{check.ok ? "Permission available" : check.reason}</small></span>
