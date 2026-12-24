@@ -29,7 +29,7 @@ type TicketRecord = {
   status: string; assigned_staff_id: string | null; created_at: string;
   closed_at: string | null; close_reason: string | null;
 };
-type TranscriptRecord = { ticket_id: string; channel_id: string; message_count: number; created_at: string; file_name: string | null; created_by: string | null };
+type TranscriptRecord = { ticket_id: string; ticket_number: number; channel_id: string; message_count: number; created_at: string; file_name: string | null; created_by: string | null };
 type TicketResponse = { panels: TicketPanel[]; types: TicketType[]; tickets: TicketRecord[]; transcripts: TranscriptRecord[]; access?: { canManageGuild: boolean; canManageBot: boolean } };
 type PanelDraft = {
   panel_id?: string; name: string; mode: TicketPanel["mode"]; panel_channel_id: string;
@@ -300,7 +300,7 @@ export default function TicketsPage({ guildId }: { guildId: string }) {
 
       <div className="section-heading ticket-history-heading"><div><h3>Ticket transcripts</h3><p>Transcript files are available for 7 days after a ticket is closed.</p></div><span className="ticket-history-count">{data?.transcripts?.length ?? 0} available</span></div>
       <section className="panel ticket-history-panel">
-        {!data?.transcripts?.length ? <div className="empty-state"><div className="empty-icon"><Ticket size={23} /></div><strong>No available transcripts</strong><span>Enable transcripts in a panel's settings to generate them when tickets close.</span></div> : <div className="ticket-table-wrap"><table className="ticket-table"><thead><tr><th>Ticket</th><th>Generated</th><th>Messages</th><th>Closed by</th><th>File</th></tr></thead><tbody>{data.transcripts.map((transcript) => <tr key={transcript.ticket_id}><td>#{transcript.ticket_id}</td><td>{dateLabel(transcript.created_at)}</td><td>{transcript.message_count}</td><td>{transcript.created_by ?? "—"}</td><td><a className="text-button" href={`/api/dashboard/${guildId}/tickets/transcripts/${transcript.ticket_id}`}>Download TXT</a></td></tr>)}</tbody></table></div>}
+        {!data?.transcripts?.length ? <div className="empty-state"><div className="empty-icon"><Ticket size={23} /></div><strong>No available transcripts</strong><span>Enable transcripts in a panel's settings to generate them when tickets close.</span></div> : <div className="ticket-table-wrap"><table className="ticket-table"><thead><tr><th>Ticket</th><th>Generated</th><th>Messages</th><th>Closed by</th><th>File</th></tr></thead><tbody>{data.transcripts.map((transcript) => <tr key={transcript.ticket_id}><td>#{transcript.ticket_number}</td><td>{dateLabel(transcript.created_at)}</td><td>{transcript.message_count}</td><td>{transcript.created_by ?? "—"}</td><td><a className="text-button" href={`/api/dashboard/${guildId}/tickets/transcripts/${transcript.ticket_id}`}>Download TXT</a></td></tr>)}</tbody></table></div>}
       </section>
     </div>
   );
