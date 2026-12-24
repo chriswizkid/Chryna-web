@@ -1774,3 +1774,10 @@ textarea:focus-visible {
 .ticket-editor .primary-button{display:inline-flex;align-items:center;gap:8px}
 .ticket-editor .subtle-button{display:inline-flex;align-items:center;gap:7px}
 @media(max-width:760px){.ticket-form-grid,.ticket-role-columns{grid-template-columns:1fr}.ticket-question-editor{grid-template-columns:1fr 1fr}.ticket-question-editor label:first-child{grid-column:1/-1}.ticket-form-wide{grid-column:auto}}
+
+
+.ticket-dashboard-content .text-button{border:0;background:transparent;color:#b9aaff;cursor:pointer;font:inherit;font-size:12px;text-decoration:none;padding:5px 3px}
+.ticket-dashboard-content .text-button:hover{color:#e0d8ff;text-decoration:underline}
+.ticket-dashboard-content .text-button.danger{color:#ff8d9d}
+.ticket-dashboard-content .text-button.danger:hover{color:#ffb4be}
+.ticket-panel-card .ticket-editor-actions{justify-content:flex-start}
