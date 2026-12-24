@@ -35,7 +35,7 @@ export default function CommandsPage({ guildId }: { guildId: string }) {
 
   return (
     <div className="commands-dashboard-content">
-      <div className="section-heading"><div><h3>Command activity</h3><p>Usage recorded by Chryna's prefix and slash commands.</p></div><button className="subtle-button" onClick={() => { setLoading(true); void load(); }}><RefreshCw size={15} /> Refresh</button></div>
+      <div className="section-heading"><div><h3>Command activity</h3><p>Usage recorded by Chryna&apos;s prefix and slash commands.</p></div><button className="subtle-button" onClick={() => { setLoading(true); void load(); }}><RefreshCw size={15} /> Refresh</button></div>
       <section className="commands-summary-grid">
         <article className="panel commands-summary-card"><span><Command size={16} /> Total uses</span><strong>{(data?.total ?? 0).toLocaleString()}</strong><small>Last 30 days</small></article>
         <article className="panel commands-summary-card"><span><TrendingUp size={16} /> Commands tracked</span><strong>{data?.top.length ?? 0}</strong><small>Distinct commands with activity</small></article>
