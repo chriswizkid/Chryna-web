@@ -14,7 +14,7 @@ async function authorise(guildId: string) {
   if (!result.access.canManageGuild && !result.access.canManageBot) return { response: fail("You cannot manage roles for this server.", 403) };
   return { access: result.access };
 }
-async function resources(guildId: string) {
+async function resources(guildId: string, includeMembers = true) {
   const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
   if (!token) throw new Error("The Chryna bot token is not configured.");
   const headers = { Authorization: "Bot " + token };
@@ -29,9 +29,12 @@ async function resources(guildId: string) {
   if (!memberResponse.ok) throw new Error("Could not read Chryna's server role.");
   const botMember = await memberResponse.json() as { roles:string[] };
   const highest = Math.max(0,...roles.filter(role=>botMember.roles.includes(role.id)).map(role=>role.position));
-  const memberResponse=await fetch("https://discord.com/api/v10/guilds/"+guildId+"/members?limit=1000",{headers,cache:"no-store"});
-  if(!memberResponse.ok) throw new Error("Could not load the server member list. Check the bot's Server Members intent.");
-  const members=await memberResponse.json() as Array<{user:{id:string;username:string;global_name?:string|null;bot?:boolean};nick?:string|null}>;
+  let members: Array<{user:{id:string;username:string;global_name?:string|null;bot?:boolean};nick?:string|null}> = [];
+  if (includeMembers) {
+    const memberResponse=await fetch("https://discord.com/api/v10/guilds/"+guildId+"/members?limit=1000",{headers,cache:"no-store"});
+    if(!memberResponse.ok) throw new Error("Could not load the server member list. Check the bot's Server Members intent.");
+    members=await memberResponse.json() as typeof members;
+  }
   return {
     roles:roles.filter(role=>!role.managed && role.position < highest).sort((a,b)=>b.position-a.position).map(role=>({id:role.id,name:role.name})),
     roleIds:new Set(roles.map(role=>role.id)),
@@ -83,7 +86,7 @@ export async function POST(request:Request,{params}:Context) {
     const entitlement=await db.query("SELECT plan FROM guild_entitlements WHERE guild_id=$1 LIMIT 1",[guildId]);
     const limit=entitlement.rows[0]?.plan==="premium"?12:6;
     if(managerIds.length>limit) return fail("Your current plan allows up to "+limit+" role managers.");
-    const server=await resources(guildId);
+    const server=await resources(guildId,false);
     const selectedRoles=Object.values(automation).filter((id):id is string=>Boolean(id));
     if(selectedRoles.some(id=>!server.roleIds.has(id) || !server.roles.some(role=>role.id===id))) return fail("Choose roles below Chryna's highest role. Managed and higher roles cannot be assigned.");
     const token=process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
