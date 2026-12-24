@@ -12,6 +12,7 @@ import FeaturesPage from "@/components/dashboard/features-page";
 import ModerationPage from "@/components/dashboard/moderation-page";
 import GeneralSettingsPage from "@/components/dashboard/general-settings-page";
 import CommandsPage from "@/components/dashboard/commands-page";
+import InviteTrackingPage from "@/components/dashboard/invite-tracking-page";
 import {
   Activity,
   ArrowDownUp,
@@ -58,6 +59,7 @@ const navigation = [
     items: [
       { name: "Tickets", icon: Ticket },
       { name: "Welcome & Goodbye", icon: MessageSquare },
+      { name: "Invite Tracking", icon: Users },
       { name: "Webhooks", icon: Webhook },
       { name: "Audit Logs", icon: ScrollText },
     ],
@@ -102,6 +104,7 @@ const pageDescriptions: Record<string, string> = {
   Moderation: "Review moderation tools and server moderation activity.",
   AutoMod: "Configure automatic protection for your community.",
   Tickets: "Set up ticket panels and manage member support requests.",
+  "Invite Tracking": "Track which invite links bring members into your server.",
   "Welcome & Goodbye": "Manage the messages members see when they join or leave.",
   Webhooks: "Create and manage webhook messages.",
   "Audit Logs": "Choose which server events Chryna records.",
@@ -516,6 +519,8 @@ export default function DashboardShell({
             <GeneralSettingsPage guildId={serverId} />
           ) : activePage === "Commands" ? (
             <CommandsPage guildId={serverId} />
+          ) : activePage === "Invite Tracking" ? (
+            <InviteTrackingPage guildId={serverId} />
           ) : (
             <section className="panel placeholder-panel">
               <div className="empty-icon">
