@@ -36,6 +36,7 @@ import {
   ScrollText,
   Server,
   Ticket,
+  Users,
   Webhook,
   X,
 } from "lucide-react";
