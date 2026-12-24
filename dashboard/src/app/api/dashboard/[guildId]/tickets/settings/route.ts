@@ -151,7 +151,7 @@ export async function POST(request: Request, { params }: Context) {
       if (transcriptMode === "existing" && (!transcriptChannelId || !idPattern.test(transcriptChannelId))) return fail("Choose a transcript destination channel.");
       if (transcriptMode !== "existing" && transcriptChannelId) return fail("Only an existing transcript destination can have a channel ID.");
       if (!Number.isInteger(color) || color < 0 || color > 16777215) return fail("Choose a valid panel colour.");
-      let resources;
+      let resources: Awaited<ReturnType<typeof loadGuildResources>>;
       try { resources = await loadGuildResources(guildId); }
       catch { return fail("Could not verify this server's channels and roles. Check the bot's access.", 502); }
       if (resources.channels.get(panelChannelId) !== 0) return fail("The panel destination must be a text channel.");
@@ -203,7 +203,7 @@ export async function POST(request: Request, { params }: Context) {
       if (permissionMode !== "access" && permissionMode !== "access_mention") return fail("Choose Access or Access + Mention.");
       if (permissionMode === "access_mention" && (!accessRoles.length || !mentionRoles.length)) return fail("Access + Mention requires at least one access role and one mention role.");
       if (categoryId && !idPattern.test(categoryId)) return fail("Choose a valid category.");
-      let resources;
+      let resources: Awaited<ReturnType<typeof loadGuildResources>>;
       try { resources = await loadGuildResources(guildId); }
       catch { return fail("Could not verify this server's channels and roles. Check the bot's access.", 502); }
       if (categoryId && resources.channels.get(categoryId) !== 4) return fail("Choose a category from this server.");
