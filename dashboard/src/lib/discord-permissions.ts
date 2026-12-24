@@ -87,7 +87,7 @@ export async function resolveDashboardGuildAccess(
   const isAdministrator = (permissions & ADMINISTRATOR) !== 0n;
   const hasManageGuild = (permissions & MANAGE_GUILD) !== 0n;
 
-  if (!isDashboardAdministrator && !isGuildOwner && !isAdministrator && !hasManageGuild) {
+  if (!isDashboardAdministrator && !hasBotManagementAccess && !isGuildOwner && !isAdministrator && !hasManageGuild) {
     return { status: "forbidden" };
   }
 
