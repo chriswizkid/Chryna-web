@@ -61,15 +61,15 @@ export async function POST(request:Request,{params}:Context){
  const actionType=["none","add_role","remove_role"].includes(String(actionRaw.type))?String(actionRaw.type):"none";
  const actionRoleId=typeof actionRaw.roleId==="string"?actionRaw.roleId:"";
  if(actionType!=="none"&&!snowflake.test(actionRoleId))return fail("Choose a valid role for this command action.");
- const redirectChannelId=typeof body.redirectChannelId==="string"?body.redirectChannelId:"";
- if(redirectChannelId&&!snowflake.test(redirectChannelId))return fail("Choose a valid redirect channel.");
+ const redirectErrorChannelId=typeof body.redirectErrorChannelId==="string"?body.redirectErrorChannelId:"";
+ if(redirectErrorChannelId&&!snowflake.test(redirectErrorChannelId))return fail("Choose a valid error destination channel.");
  const definition={
   trigger,displayName,response,
   caseSensitive:body.caseSensitive===true,
   enabled:body.enabled!==false,
   group:typeof body.group==="string"?body.group.trim().slice(0,60):"",
   outputErrorAsResponse:body.outputErrorAsResponse!==false,
-  redirectChannelId,
+  redirectErrorChannelId,
   requiredRoleIds,ignoredRoleIds,
   cooldownSeconds:Math.max(0,Math.min(3600,Number(body.cooldownSeconds)||0)),
   action:{type:actionType,roleId:actionType==="none"?null:actionRoleId}
@@ -78,7 +78,7 @@ export async function POST(request:Request,{params}:Context){
   const plan=await getPlan(guildId),limit=plan==="premium"?100:25,db=getDb();
   const count=await db.query("SELECT count(*)::int AS count FROM custom_commands WHERE guild_id=$1",[guildId]);
   if(!id&&Number(count.rows[0]?.count||0)>=limit)return fail("This server has reached its "+limit+" custom command limit.",409);
-  await validateResources(guildId,[...requiredRoleIds,...ignoredRoleIds,...(actionType==="none"?[]:[actionRoleId])],redirectChannelId);
+  await validateResources(guildId,[...requiredRoleIds,...ignoredRoleIds,...(actionType==="none"?[]:[actionRoleId])],redirectErrorChannelId);
   if(id){
    const result=await db.query("UPDATE custom_commands SET name=$3,description=$4,definition=$5::jsonb,enabled=$6,updated_at=NOW() WHERE id=$1 AND guild_id=$2 RETURNING id",[id,guildId,trigger,displayName||null,JSON.stringify(definition),definition.enabled]);
    if(!result.rowCount)return fail("Custom command not found.",404);
