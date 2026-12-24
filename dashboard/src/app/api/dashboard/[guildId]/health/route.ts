@@ -52,10 +52,12 @@ export async function GET(_request: Request, { params }: Context) {
     }
 
     const guild = await guildResponse.json() as { name: string; owner_id: string };
-    const member = await memberResponse.json() as { permissions: string; roles: string[] };
+    const member = await memberResponse.json() as { roles: string[] };
     const channels = await channelsResponse.json() as Array<{ id: string; type: number }>;
     const roles = await rolesResponse.json() as Array<{ id: string; name: string; position: number }>;
-    const permissions = BigInt(member.permissions);
+    const permissions = roles
+      .filter((role) => role.id === guildId || member.roles.includes(role.id))
+      .reduce((value, role) => value | BigInt(role.permissions), 0n);
     const administrator = (permissions & 8n) === 8n;
     const results = checks.map((check) => ({
       name: check.name,
