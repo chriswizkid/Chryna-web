@@ -1830,3 +1830,14 @@ textarea:focus-visible {
 .feature-state.off{color:#e5a1ac;background:rgba(230,90,110,.1)}
 .feature-row input{accent-color:#9b87ff;width:16px;height:16px;flex:none}
 @media(max-width:620px){.feature-row{gap:8px;flex-wrap:wrap}.feature-row-copy{flex-basis:calc(100% - 60px)}.feature-state{margin-left:46px}}
+
+
+.moderation-dashboard-content{display:flex;flex-direction:column;gap:18px}
+.moderation-count-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.moderation-count-card{padding:16px;display:flex;flex-direction:column;gap:7px}
+.moderation-count-card span{font-size:12px;color:var(--muted,#a6a4bb)}
+.moderation-count-card strong{font-size:25px;letter-spacing:-.04em}
+.moderation-count-card small{font-size:11px;color:var(--muted,#a6a4bb)}
+.moderation-history-panel{padding:20px;display:flex;flex-direction:column;gap:14px}
+.moderation-history-panel .panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.moderation-history-panel .ticket-table td{max-width:260px;overflow-wrap:anywhere}
