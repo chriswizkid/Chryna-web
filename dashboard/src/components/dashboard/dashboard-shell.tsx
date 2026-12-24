@@ -13,6 +13,7 @@ import ModerationPage from "@/components/dashboard/moderation-page";
 import GeneralSettingsPage from "@/components/dashboard/general-settings-page";
 import CommandsPage from "@/components/dashboard/commands-page";
 import InviteTrackingPage from "@/components/dashboard/invite-tracking-page";
+import AutoModPage from "@/components/dashboard/automod-page";
 import {
   Activity,
   ArrowDownUp,
@@ -522,6 +523,8 @@ export default function DashboardShell({
             <CommandsPage guildId={serverId} />
           ) : activePage === "Invite Tracking" ? (
             <InviteTrackingPage guildId={serverId} />
+          ) : activePage === "AutoMod" ? (
+            <AutoModPage guildId={serverId} />
           ) : (
             <section className="panel placeholder-panel">
               <div className="empty-icon">
