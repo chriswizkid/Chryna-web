@@ -1946,3 +1946,35 @@ textarea:focus-visible {
 .backup-includes svg{color:#9de4bd;flex:none}
 .backup-warning{border:1px solid rgba(229,160,75,.17);background:rgba(229,160,75,.05);border-radius:11px;padding:12px;color:#d9bf98;font-size:11px;line-height:1.7}
 @media(max-width:620px){.backup-includes{grid-template-columns:1fr}}
+
+.roles-dashboard-content,.custom-commands-content{display:flex;flex-direction:column;gap:18px}
+.role-settings-card{padding:20px;display:flex;flex-direction:column;gap:14px;max-width:900px}
+.role-settings-card .panel-heading p,.custom-command-editor .panel-heading p,.custom-command-list .panel-heading p{margin:4px 0 0;color:var(--muted,#a6a4bb);font-size:12px}
+.role-setting-field,.custom-command-editor>label,.role-restrictions{display:flex;flex-direction:column;gap:8px;color:var(--muted,#a6a4bb);font-size:12px}
+.role-setting-field select,.custom-command-editor input:not([type=checkbox]),.custom-command-editor textarea,.custom-command-editor select,.role-restrictions select{width:100%;min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(9,10,22,.62);color:var(--foreground,#f7f6ff);padding:10px 12px;font:inherit}
+.role-setting-field select[multiple],.role-restrictions select[multiple]{min-height:150px}
+.role-setting-field small{font-size:11px;line-height:1.6;color:var(--muted,#a6a4bb)}
+.section-actions{display:flex;justify-content:flex-end}
+.primary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(166,145,255,.35);border-radius:10px;background:linear-gradient(135deg,rgba(128,105,255,.3),rgba(89,132,255,.2));color:#f4f0ff;padding:10px 15px;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.primary-button:disabled{opacity:.55;cursor:wait}
+.custom-command-counter{border:1px solid rgba(155,135,255,.2);border-radius:10px;padding:8px 11px;color:#c8baff;font-size:12px;white-space:nowrap}
+.custom-command-layout{display:grid;grid-template-columns:minmax(220px,.75fr) minmax(0,1.5fr);gap:16px;align-items:start}
+.custom-command-list,.custom-command-editor{padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.custom-command-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.02)}
+.custom-command-row.selected{border-color:rgba(139,112,255,.45);background:rgba(139,112,255,.08)}
+.custom-command-row>button:first-child{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:none;border:0;color:inherit;text-align:left;min-width:0;cursor:pointer}
+.custom-command-row strong{font-size:12px}
+.custom-command-row code,.template-help code{font-size:10px;color:#bbaeff}
+.custom-command-row small{font-size:10px;color:var(--muted,#a6a4bb)}
+.icon-button{width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:transparent;color:#d5a1a8;cursor:pointer}
+.custom-command-editor textarea{resize:vertical;min-height:180px}
+.custom-command-editor>label{color:var(--muted,#a6a4bb)}
+.custom-command-editor small,.template-help,.role-restrictions p{font-size:11px;line-height:1.6;color:var(--muted,#a6a4bb);margin:0}
+.inline-toggle,.inline-options label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted,#a6a4bb)}
+.inline-toggle input,.inline-options input{accent-color:#9b87ff}
+.template-help{display:flex;flex-wrap:wrap;gap:7px}
+.role-restrictions{padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.02)}
+.role-restrictions strong{color:#e8e4f5;font-size:12px}
+.inline-options{display:flex;flex-direction:column;gap:9px}
+.custom-command-stats{display:grid;gap:6px;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;color:var(--muted,#a6a4bb);font-size:11px}
+@media(max-width:900px){.custom-command-layout{grid-template-columns:1fr}}
