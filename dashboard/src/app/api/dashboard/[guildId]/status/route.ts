@@ -14,7 +14,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
   try {
     const db = getDb();
-    const [runtimeResult, activityResult, ticketResult] = await Promise.all([
+    const [runtimeResult, activityResult, ticketResult, commandResult] = await Promise.all([
       db.query(
         `SELECT status, bot_user_id, started_at, last_heartbeat_at,
                 guild_count, total_members,
@@ -32,6 +32,11 @@ export async function GET(_request: Request, { params }: RouteContext) {
         `SELECT COUNT(*) FILTER (WHERE status='open')::int AS active,
                 COUNT(*)::int AS total
          FROM tickets WHERE guild_id=$1`,
+        [guildId],
+      ),
+      db.query(
+        `SELECT COUNT(*)::int AS total FROM command_usage
+         WHERE guild_id=$1 AND used_at >= NOW() - INTERVAL '30 days'`,
         [guildId],
       ),
     ]);
@@ -53,6 +58,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
         active: Number(ticketResult.rows[0]?.active ?? 0),
         total: Number(ticketResult.rows[0]?.total ?? 0),
       },
+      commandsUsed: Number(commandResult.rows[0]?.total ?? 0),
       activity: activityResult.rows,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
