@@ -39,7 +39,7 @@ export default function ModerationPage({ guildId }: { guildId: string }) {
 
   return (
     <div className="moderation-dashboard-content">
-      <div className="section-heading"><div><h3>Moderation activity</h3><p>Recent recorded actions from Chryna's moderation commands.</p></div><button className="subtle-button" onClick={() => { setLoading(true); void load(); }}><RefreshCw size={15} /> Refresh</button></div>
+      <div className="section-heading"><div><h3>Moderation activity</h3><p>Recent recorded actions from Chryna&apos;s moderation commands.</p></div><button className="subtle-button" onClick={() => { setLoading(true); void load(); }}><RefreshCw size={15} /> Refresh</button></div>
       <section className="moderation-count-grid">
         {(data?.counts ?? []).map((count) => <article className="panel moderation-count-card" key={count.action}><span>{label(count.action)}</span><strong>{count.total.toLocaleString()}</strong><small>Last 30 days</small></article>)}
         {!data?.counts.length && <article className="panel moderation-count-card"><span>Recorded actions</span><strong>0</strong><small>Last 30 days</small></article>}
