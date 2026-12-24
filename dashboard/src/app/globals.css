@@ -1781,3 +1781,21 @@ textarea:focus-visible {
 .ticket-dashboard-content .text-button.danger{color:#ff8d9d}
 .ticket-dashboard-content .text-button.danger:hover{color:#ffb4be}
 .ticket-panel-card .ticket-editor-actions{justify-content:flex-start}
+
+
+.welcome-dashboard-content{display:flex;flex-direction:column;gap:18px}
+.welcome-editor{padding:22px;display:flex;flex-direction:column;gap:16px}
+.welcome-editor .panel-heading,.welcome-placeholder-guide .panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.welcome-variable-help{border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:12px;background:rgba(255,255,255,.025)}
+.welcome-variable-help strong,.welcome-preview strong{font-size:12px}
+.welcome-variable-help p{margin:7px 0 0;color:var(--muted,#a6a4bb);font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.welcome-preview{border:1px solid rgba(155,135,255,.18);border-radius:12px;background:rgba(128,105,255,.06);padding:14px;display:flex;flex-direction:column;gap:9px}
+.welcome-preview>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.welcome-preview small{font-size:11px;color:var(--muted,#a6a4bb)}
+.welcome-preview p{margin:0;color:var(--foreground,#f7f6ff);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.welcome-placeholder-guide{padding:20px;display:flex;flex-direction:column;gap:14px}
+.welcome-variable-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.welcome-variable-list>div{display:flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.025)}
+.welcome-variable-list code{color:#c6baff;font-size:12px}
+.welcome-variable-list span{color:var(--muted,#a6a4bb);font-size:12px}
+@media(max-width:760px){.welcome-variable-list{grid-template-columns:1fr}}
