@@ -40,8 +40,9 @@ export async function GET(_request: Request, { params }: Context) {
         [guildId],
       ),
     ]);
+    const inviteSettings = config.rows[0]?.invite_tracking as { enabled?: boolean } | undefined;
     return NextResponse.json({
-      enabled: config.rows[0]?.invite_tracking?.enabled === true,
+      enabled: inviteSettings?.enabled === true,
       totals: totals.rows[0] ?? { total: 0, active: 0, left: 0 },
       inviters: inviters.rows,
     }, { headers: { "Cache-Control": "no-store" } });
