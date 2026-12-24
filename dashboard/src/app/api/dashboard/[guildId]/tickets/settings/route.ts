@@ -47,6 +47,23 @@ function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
+async function loadGuildResources(guildId: string) {
+  const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  if (!token) throw new Error("Discord bot token is not configured.");
+  const headers = { Authorization: `Bot ${token}` };
+  const [channelsResponse, rolesResponse] = await Promise.all([
+    fetch(`https://discord.com/api/v10/guilds/${guildId}/channels`, { headers, cache: "no-store" }),
+    fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
+  ]);
+  if (!channelsResponse.ok || !rolesResponse.ok) throw new Error("Could not verify the selected server channels and roles.");
+  const channels = await channelsResponse.json() as Array<{ id: string; type: number }>;
+  const roles = await rolesResponse.json() as Array<{ id: string; managed: boolean; name: string }>;
+  return {
+    channels: new Map(channels.map((channel) => [channel.id, channel.type])),
+    roles: new Set(roles.filter((role) => !role.managed && role.name !== "@everyone").map((role) => role.id)),
+  };
+}
+
 export async function POST(request: Request, { params }: Context) {
   const { guildId } = await params;
   const authorization = await requireGuildAccess(guildId);
@@ -79,6 +96,12 @@ export async function POST(request: Request, { params }: Context) {
       if (transcriptMode !== "existing" && transcriptChannelId) return fail("Only an existing transcript destination can have a channel ID.");
       if (logChannelId && !idPattern.test(logChannelId)) return fail("Choose a valid log channel.");
       if (!Number.isInteger(color) || color < 0 || color > 16777215) return fail("Choose a valid panel colour.");
+      let resources;
+      try { resources = await loadGuildResources(guildId); }
+      catch { return fail("Could not verify this server's channels and roles. Check the bot's access.", 502); }
+      if (resources.channels.get(channelId) !== 0) return fail("The panel destination must be a text channel.");
+      if (logChannelId && resources.channels.get(logChannelId) !== 0) return fail("The log destination must be a text channel in this server.");
+      if (transcriptMode === "existing" && transcriptChannelId && resources.channels.get(transcriptChannelId) !== 0) return fail("The transcript destination must be a text channel in this server.");
       const client = await db.connect();
       let panelId: string;
       try {
@@ -128,6 +151,12 @@ export async function POST(request: Request, { params }: Context) {
       if (transcriptMode === "existing" && (!transcriptChannelId || !idPattern.test(transcriptChannelId))) return fail("Choose a transcript destination channel.");
       if (transcriptMode !== "existing" && transcriptChannelId) return fail("Only an existing transcript destination can have a channel ID.");
       if (!Number.isInteger(color) || color < 0 || color > 16777215) return fail("Choose a valid panel colour.");
+      let resources;
+      try { resources = await loadGuildResources(guildId); }
+      catch { return fail("Could not verify this server's channels and roles. Check the bot's access.", 502); }
+      if (resources.channels.get(panelChannelId) !== 0) return fail("The panel destination must be a text channel.");
+      if (logChannelId && resources.channels.get(logChannelId) !== 0) return fail("The log destination must be a text channel in this server.");
+      if (transcriptMode === "existing" && transcriptChannelId && resources.channels.get(transcriptChannelId) !== 0) return fail("The transcript destination must be a text channel in this server.");
       const result = await db.query(
         `UPDATE ticket_panels SET name=$3,mode=$4,panel_channel_id=$5,title=$6,description=$7,
           color=$8,enabled=$9,log_channel_id=$10,settings=$11::jsonb,
@@ -174,6 +203,11 @@ export async function POST(request: Request, { params }: Context) {
       if (permissionMode !== "access" && permissionMode !== "access_mention") return fail("Choose Access or Access + Mention.");
       if (permissionMode === "access_mention" && (!accessRoles.length || !mentionRoles.length)) return fail("Access + Mention requires at least one access role and one mention role.");
       if (categoryId && !idPattern.test(categoryId)) return fail("Choose a valid category.");
+      let resources;
+      try { resources = await loadGuildResources(guildId); }
+      catch { return fail("Could not verify this server's channels and roles. Check the bot's access.", 502); }
+      if (categoryId && resources.channels.get(categoryId) !== 4) return fail("Choose a category from this server.");
+      if ([...accessRoles, ...mentionRoles].some((roleId) => !resources.roles.has(roleId))) return fail("One or more selected roles do not belong to this server.");
       const panelExists = await db.query("SELECT 1 FROM ticket_panels WHERE guild_id=$1 AND panel_id=$2", [guildId, panelId]);
       if (!panelExists.rowCount) return fail("Panel not found.", 404);
 
