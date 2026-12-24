@@ -68,7 +68,7 @@ export default function AuditLogsPage({ guildId }: { guildId: string }) {
     } finally { setSaving(false); }
   }
 
-  if (loading) return <section className="panel placeholder-panel"><RefreshCw className="servers-spinner" size={22} /><h3>Loading audit settings</h3><p>Reading the selected server's audit log configuration.</p></section>;
+  if (loading) return <section className="panel placeholder-panel"><RefreshCw className="servers-spinner" size={22} /><h3>Loading audit settings</h3><p>Reading the selected server&apos;s audit log configuration.</p></section>;
 
   return (
     <div className="audit-dashboard-content">
