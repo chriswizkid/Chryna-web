@@ -29,7 +29,7 @@ type TicketRecord = {
   status: string; assigned_staff_id: string | null; created_at: string;
   closed_at: string | null; close_reason: string | null;
 };
-type TicketResponse = { panels: TicketPanel[]; types: TicketType[]; tickets: TicketRecord[]; access?: { canManageGuild: boolean } };
+type TicketResponse = { panels: TicketPanel[]; types: TicketType[]; tickets: TicketRecord[]; access?: { canManageGuild: boolean; canManageBot: boolean } };
 type PanelDraft = {
   panel_id?: string; name: string; mode: TicketPanel["mode"]; panel_channel_id: string;
   log_channel_id: string; title: string; description: string; color: string; enabled: boolean;
@@ -138,7 +138,7 @@ export default function TicketsPage({ guildId }: { guildId: string }) {
     }
     return grouped;
   }, [data]);
-  const canManage = data?.access?.canManageGuild === true;
+  const canManage = data?.access?.canManageGuild === true || data?.access?.canManageBot === true;
   const textChannels = channels.filter((channel) => channel.type === 0);
   const categories = channels.filter((channel) => channel.type === 4);
 
