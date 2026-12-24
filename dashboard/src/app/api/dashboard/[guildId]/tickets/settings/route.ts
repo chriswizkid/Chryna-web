@@ -68,7 +68,7 @@ export async function POST(request: Request, { params }: Context) {
   const { guildId } = await params;
   const authorization = await requireGuildAccess(guildId);
   if ("response" in authorization) return authorization.response;
-  if (!authorization.access.canManageGuild) return fail("You do not have permission to change ticket settings.", 403);
+  if (!authorization.access.canManageGuild && !authorization.access.canManageBot) return fail("You do not have permission to change ticket settings.", 403);
 
   let body: Record<string, unknown>;
   try {
