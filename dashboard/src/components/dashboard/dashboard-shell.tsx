@@ -14,6 +14,7 @@ import GeneralSettingsPage from "@/components/dashboard/general-settings-page";
 import CommandsPage from "@/components/dashboard/commands-page";
 import InviteTrackingPage from "@/components/dashboard/invite-tracking-page";
 import AutoModPage from "@/components/dashboard/automod-page";
+import HealthPage from "@/components/dashboard/health-page";
 import {
   Activity,
   ArrowDownUp,
@@ -68,7 +69,7 @@ const navigation = [
   },
   {
     label: "SETTINGS",
-    items: [{ name: "General Settings", icon: Settings }],
+    items: [{ name: "General Settings", icon: Settings }, { name: "Health Check", icon: Activity }],
   },
 ];
 
@@ -112,6 +113,7 @@ const pageDescriptions: Record<string, string> = {
   "Audit Logs": "Choose which server events Chryna records.",
   "Help & Support": "Get help with Chryna or contact the support team.",
   "General Settings": "Manage basic settings for this server.",
+  "Health Check": "Check bot connectivity, permissions and database health.",
   "Staff Chat": "A private workspace for authorized Chryna staff.",
   "Owner Panel": "Manage Chryna's global settings and access.",
 };
@@ -525,6 +527,8 @@ export default function DashboardShell({
             <InviteTrackingPage guildId={serverId} />
           ) : activePage === "AutoMod" ? (
             <AutoModPage guildId={serverId} />
+          ) : activePage === "Health Check" ? (
+            <HealthPage guildId={serverId} />
           ) : (
             <section className="panel placeholder-panel">
               <div className="empty-icon">
