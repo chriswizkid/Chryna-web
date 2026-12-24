@@ -16,13 +16,17 @@ export async function GET(_request: Request, { params }: Context) {
 
   try {
     const db = getDb();
-    const [config, panels, types] = await Promise.all([
+    const [config, panels, types, customCommands] = await Promise.all([
       db.query(
-        "SELECT prefix,modules,welcome,goodbye,invite_tracking,audit_logs,automod FROM guild_configs WHERE guild_id=$1 LIMIT 1",
+        "SELECT prefix,modules,welcome,goodbye,invite_tracking,audit_logs,automod,role_automation,role_manager_ids FROM guild_configs WHERE guild_id=$1 LIMIT 1",
         [guildId],
       ),
       db.query(
         "SELECT name,mode,panel_channel_id,log_channel_id,title,description,color,enabled,settings FROM ticket_panels WHERE guild_id=$1 ORDER BY created_at ASC",
+        [guildId],
+      ),
+      db.query(
+        "SELECT name,description,definition,enabled,run_count,last_run_at FROM custom_commands WHERE guild_id=$1 ORDER BY created_at ASC",
         [guildId],
       ),
       db.query(
@@ -37,13 +41,14 @@ export async function GET(_request: Request, { params }: Context) {
 
     const backup = {
       product: "Chryna",
-      formatVersion: 1,
+      formatVersion: 2,
       exportedAt: new Date().toISOString(),
       guildId,
       note: "Configuration backup only. Active tickets, transcript contents, credentials and Discord message IDs are intentionally excluded.",
       serverSettings: config.rows[0] ?? null,
       ticketPanels: panels.rows,
       ticketTypes: types.rows,
+      customCommands: customCommands.rows,
     };
     const filename = "chryna-backup-" + guildId + "-" + new Date().toISOString().slice(0, 10) + ".json";
     return new NextResponse(JSON.stringify(backup, null, 2), {
