@@ -67,7 +67,7 @@ const navigation = [
 
 const metrics = [
   {
-    label: "SERVER MEMBERS",
+    label: "TOTAL MEMBERS",
     value: "—",
     detail: "Waiting for Discord connection",
     icon: Server,
@@ -130,7 +130,7 @@ export default function DashboardShell({
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
   const [activePage, setActivePage] = useState("Home");
   const [search, setSearch] = useState("");
-  const [liveStatus, setLiveStatus] = useState<{ online: boolean; guildCount: number; totalMembers: number; activeTickets: number; lastHeartbeatAt: string | null } | null>(null);
+  const [liveStatus, setLiveStatus] = useState<{ online: boolean; guildCount: number; totalMembers: number; activeTickets: number; commandsUsed: number; lastHeartbeatAt: string | null } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -144,6 +144,7 @@ export default function DashboardShell({
           guildCount: Number(data.bot?.guildCount ?? 0),
           totalMembers: Number(data.bot?.totalMembers ?? 0),
           activeTickets: Number(data.tickets?.active ?? 0),
+          commandsUsed: Number(data.commandsUsed ?? 0),
           lastHeartbeatAt: data.bot?.lastHeartbeatAt ?? null,
         });
       } catch {
@@ -416,12 +417,14 @@ export default function DashboardShell({
                 {metrics.map((metric) => {
                   const Icon = metric.icon;
                   const value =
-                    metric.label === "SERVER MEMBERS" ? (liveStatus ? liveStatus.totalMembers.toLocaleString() : "—") :
+                    metric.label === "TOTAL MEMBERS" ? (liveStatus ? liveStatus.totalMembers.toLocaleString() : "—") :
                     metric.label === "ACTIVE TICKETS" ? (liveStatus ? liveStatus.activeTickets.toLocaleString() : "—") :
+                    metric.label === "COMMANDS USED" ? (liveStatus ? liveStatus.commandsUsed.toLocaleString() : "—") :
                     metric.label === "BOT UPTIME" ? (liveStatus?.online ? "Online" : "Offline") : metric.value;
                   const detail =
-                    metric.label === "SERVER MEMBERS" ? (liveStatus ? "Across Chryna-connected servers" : "Waiting for bot heartbeat") :
+                    metric.label === "TOTAL MEMBERS" ? (liveStatus ? "Across Chryna-connected servers" : "Waiting for bot heartbeat") :
                     metric.label === "ACTIVE TICKETS" ? (liveStatus ? "Open tickets in this server" : "Waiting for database connection") :
+                    metric.label === "COMMANDS USED" ? (liveStatus ? "Commands used in the last 30 days" : "Waiting for database connection") :
                     metric.label === "BOT UPTIME" ? (liveStatus?.online ? "Heartbeat received within 90 seconds" : "No recent heartbeat") : metric.detail;
                   return (
                     <article className="metric-card" key={metric.label}>
