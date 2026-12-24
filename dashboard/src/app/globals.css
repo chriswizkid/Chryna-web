@@ -1841,3 +1841,14 @@ textarea:focus-visible {
 .moderation-history-panel{padding:20px;display:flex;flex-direction:column;gap:14px}
 .moderation-history-panel .panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .moderation-history-panel .ticket-table td{max-width:260px;overflow-wrap:anywhere}
+
+
+.general-settings-content{display:flex;flex-direction:column;gap:18px}
+.general-settings-card{max-width:680px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.general-settings-card .panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.general-settings-card label{display:flex;flex-direction:column;gap:7px;color:var(--muted,#a6a4bb);font-size:13px}
+.general-settings-card label input{max-width:220px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(9,10,22,.55);color:var(--foreground,#f7f6ff);padding:11px 13px;font:inherit}
+.general-settings-card small{font-size:12px;color:var(--muted,#a6a4bb)}
+.prefix-example{display:flex;align-items:center;gap:14px;border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:12px;background:rgba(255,255,255,.025)}
+.prefix-example span{font-size:12px;color:var(--muted,#a6a4bb)}
+.prefix-example code{color:#c6baff;font-size:14px}
