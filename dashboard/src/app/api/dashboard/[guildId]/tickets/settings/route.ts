@@ -67,28 +67,44 @@ export async function POST(request: Request, { params }: Context) {
       const name = text(body.name, 80);
       const mode = text(body.mode, 20);
       const channelId = text(body.panel_channel_id, 20);
+      const transcriptMode = text(body.transcript_channel_mode, 20, "none");
+      const transcriptChannelId = body.transcript_channel_id === null || body.transcript_channel_id === "" ? null : text(body.transcript_channel_id, 20);
+      const logChannelId = body.log_channel_id === null || body.log_channel_id === "" ? null : text(body.log_channel_id, 20);
+      const color = Number(body.color ?? 8488178);
       if (!name) return fail("Enter a name for this panel.");
       if (!modes.has(mode)) return fail("Choose Single, Multiple or Selective mode.");
       if (!idPattern.test(channelId)) return fail("Choose a valid panel text channel.");
-      const created = await db.query(
-        `INSERT INTO ticket_panels (guild_id,name,mode,panel_channel_id,title,description,settings)
-         VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb) RETURNING panel_id`,
-        [guildId, name, mode, channelId, text(body.title, 256, "Contact Support") || "Contact Support",
-          text(body.description, 4000, "Choose a ticket type below.") || "Choose a ticket type below.",
-          JSON.stringify(jsonObject(body.settings))],
-      );
-      const panelId = created.rows[0].panel_id;
-      const starter = {
-        general: ["general-support", "General Support", "Ask a question or get help from the team."],
-      };
-      const initial = body.createStarterType === false ? [] : [starter.general];
-      for (let i = 0; i < initial.length; i++) {
-        const item = initial[i];
-        await db.query(
-          `INSERT INTO ticket_types (guild_id,panel_id,type_key,label,description,sort_order)
-           VALUES ($1,$2,$3,$4,$5,$6)`,
-          [guildId, panelId, item[0], item[1], item[2], i],
+      if (!channelModes.has(transcriptMode)) return fail("Choose a valid transcript destination.");
+      if (transcriptMode === "existing" && (!transcriptChannelId || !idPattern.test(transcriptChannelId))) return fail("Choose a transcript destination channel.");
+      if (transcriptMode !== "existing" && transcriptChannelId) return fail("Only an existing transcript destination can have a channel ID.");
+      if (logChannelId && !idPattern.test(logChannelId)) return fail("Choose a valid log channel.");
+      if (!Number.isInteger(color) || color < 0 || color > 16777215) return fail("Choose a valid panel colour.");
+      const client = await db.connect();
+      let panelId: string;
+      try {
+        await client.query("BEGIN");
+        const created = await client.query(
+          `INSERT INTO ticket_panels (guild_id,name,mode,panel_channel_id,title,description,color,enabled,log_channel_id,settings,transcript_enabled,transcript_channel_mode,transcript_channel_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13) RETURNING panel_id`,
+          [guildId, name, mode, channelId, text(body.title, 256, "Contact Support") || "Contact Support",
+            text(body.description, 4000, "Choose a ticket type below.") || "Choose a ticket type below.",
+            color, body.enabled !== false, logChannelId, JSON.stringify(jsonObject(body.settings)),
+            body.transcript_enabled === true, transcriptMode, transcriptChannelId],
         );
+        panelId = created.rows[0].panel_id;
+        if (body.createStarterType !== false) {
+          await client.query(
+            `INSERT INTO ticket_types (guild_id,panel_id,type_key,label,description,sort_order)
+             VALUES ($1,$2,'general-support','General Support','Ask a question or get help from the team.',0)`,
+            [guildId, panelId],
+          );
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
       }
       return NextResponse.json({ ok: true, panelId }, { status: 201 });
     }
