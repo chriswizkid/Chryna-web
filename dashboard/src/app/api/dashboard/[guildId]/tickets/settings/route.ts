@@ -114,7 +114,8 @@ export async function POST(request: Request, { params }: Context) {
             color, body.enabled !== false, logChannelId, JSON.stringify(jsonObject(body.settings)),
             body.transcript_enabled === true, transcriptMode, transcriptChannelId],
         );
-        panelId = created.rows[0].panel_id;
+        panelId = String(created.rows[0]?.panel_id ?? "");
+        if (!uuidPattern.test(panelId)) throw new Error("Ticket panel creation returned an invalid identifier.");
         if (body.createStarterType !== false) {
           await client.query(
             `INSERT INTO ticket_types (guild_id,panel_id,type_key,label,description,sort_order)
