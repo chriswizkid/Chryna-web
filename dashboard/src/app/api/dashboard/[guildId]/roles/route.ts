@@ -29,7 +29,14 @@ async function resources(guildId: string) {
   if (!memberResponse.ok) throw new Error("Could not read Chryna's server role.");
   const botMember = await memberResponse.json() as { roles:string[] };
   const highest = Math.max(0,...roles.filter(role=>botMember.roles.includes(role.id)).map(role=>role.position));
-  return { roles:roles.filter(role=>!role.managed && role.position < highest).sort((a,b)=>b.position-a.position).map(role=>({id:role.id,name:role.name})), roleIds:new Set(roles.map(role=>role.id)) };
+  const memberResponse=await fetch("https://discord.com/api/v10/guilds/"+guildId+"/members?limit=1000",{headers,cache:"no-store"});
+  if(!memberResponse.ok) throw new Error("Could not load the server member list. Check the bot's Server Members intent.");
+  const members=await memberResponse.json() as Array<{user:{id:string;username:string;global_name?:string|null;bot?:boolean};nick?:string|null}>;
+  return {
+    roles:roles.filter(role=>!role.managed && role.position < highest).sort((a,b)=>b.position-a.position).map(role=>({id:role.id,name:role.name})),
+    roleIds:new Set(roles.map(role=>role.id)),
+    members:members.filter(member=>!member.user.bot).map(member=>({id:member.user.id,name:member.nick||member.user.global_name||member.user.username,username:member.user.username}))
+  };
 }
 
 export async function GET(_request:Request,{params}:Context) {
@@ -49,6 +56,7 @@ export async function GET(_request:Request,{params}:Context) {
       plan:entitlement.rows[0]?.plan ?? "free",
       managerLimit:entitlement.rows[0]?.plan === "premium" ? 12 : 6,
       roles:server.roles,
+      members:server.members,
     },{headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     console.error("[Chryna Dashboard] Role settings read failed:",error);
