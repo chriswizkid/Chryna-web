@@ -2,7 +2,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  "name": "chryna-dashboard",
+  "name": "chryna-web",
   "compatibility_date": "2026-12-23",
   "compatibility_flags": [
     "nodejs_compat",
@@ -15,7 +15,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "chryna-dashboard"
+      "service": "chryna-web"
     }
   ],
   "images": {
