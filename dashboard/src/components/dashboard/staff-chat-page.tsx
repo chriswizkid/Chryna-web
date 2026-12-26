@@ -247,6 +247,7 @@ export default function StaffChatPage({ guildId }: { guildId: string }) {
 
   const [loading, setLoading] = useState(true);
   const [databaseMode, setDatabaseMode] = useState<"mock" | "postgres">("mock");
+  const [databaseReason, setDatabaseReason] = useState<string>("");
   const [botApiConfigured, setBotApiConfigured] = useState(false);
   const [me, setMe] = useState<MeInfo | null>(null);
   const [channels, setChannels] = useState<ChatChannel[]>([]);
@@ -328,6 +329,7 @@ export default function StaffChatPage({ guildId }: { guildId: string }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Unable to load Staff Chat.");
       setDatabaseMode(data.databaseMode === "postgres" ? "postgres" : "mock");
+      setDatabaseReason(typeof data.databaseReason === "string" ? data.databaseReason : "");
       setBotApiConfigured(Boolean(data.botApiConfigured));
       setMe(data.me ?? null);
       const list: ChatChannel[] = Array.isArray(data.channels) ? data.channels : [];
@@ -437,7 +439,7 @@ export default function StaffChatPage({ guildId }: { guildId: string }) {
     e?.preventDefault();
     if (!activeChannelId || !composer.trim() || sending) return;
     if (databaseMode !== "postgres") {
-      notify("Connect DATABASE_URL and run migrations/009_staff_chat.sql to send Staff Chat messages.", "info");
+      notify(databaseReason || "PostgreSQL is not connected in this deployment yet. Check DATABASE_URL in Cloudflare.", "info");
       return;
     }
     setSending(true);
@@ -1052,15 +1054,16 @@ export default function StaffChatPage({ guildId }: { guildId: string }) {
               <div className="mx-auto my-10 max-w-md rounded-2xl border border-[var(--border)] bg-[var(--glass-subtle-bg)] p-6 text-center">
                 <Shield size={28} className="mx-auto text-indigo-500" />
                 <h4 className="mt-3 text-sm font-bold text-[var(--foreground)]">
-                  Staff Chat ready — connect PostgreSQL
+                  Database not connected in this deployment
                 </h4>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-                  Staff Chat stores real, guild-isolated messages in PostgreSQL with verified role
-                  badges beside every name, pinned notes, replies, reactions, and Discord relay.
-                  No fake messages are shown.
+                  {databaseReason ||
+                    "Check that DATABASE_URL is added in your Cloudflare Worker Variables & Secrets (and CHRYNA_MOCK_MODE is not true), then redeploy."}
                 </p>
-                <p className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--glass-surface)] px-3 py-2 font-mono text-[11px] text-[var(--foreground)]">
-                  Set DATABASE_URL and run migrations/009_staff_chat.sql
+                <p className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--glass-surface)] px-3 py-2 text-[11px] text-[var(--muted)]">
+                  If you already ran the SQL files in Neon, verify your Cloudflare{" "}
+                  <code className="font-mono text-[var(--foreground)]">DATABASE_URL</code> secret
+                  points to that same Neon branch and redeploy.
                 </p>
               </div>
             ) : loadingMessages ? (

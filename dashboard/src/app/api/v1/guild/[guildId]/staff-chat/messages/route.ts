@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { getDb, isDatabaseMocked } from "@/lib/db";
+import {
+  describeDatabaseError,
+  describeDatabaseReason,
+  getDatabaseMockReason,
+  getDb,
+  isDatabaseMocked,
+} from "@/lib/db";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { callBotApi } from "@/lib/integrations";
@@ -206,7 +212,7 @@ export async function GET(request: Request, { params }: Context) {
     );
   } catch (err) {
     console.error("[Chryna StaffChat] Messages load failed:", err);
-    return fail("Could not load Staff Chat messages.", 500);
+    return fail(describeDatabaseError(err, "Could not load Staff Chat messages."), 500);
   }
 }
 
@@ -231,10 +237,7 @@ export async function POST(request: Request, { params }: Context) {
   }
 
   if (isDatabaseMocked()) {
-    return fail(
-      "Staff Chat persistence requires PostgreSQL. Connect DATABASE_URL and apply migrations/009_staff_chat.sql.",
-      503,
-    );
+    return fail(describeDatabaseReason(getDatabaseMockReason()), 503);
   }
 
   let body: Record<string, unknown>;

@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { getDb, isDatabaseMocked } from "@/lib/db";
+import {
+  describeDatabaseError,
+  describeDatabaseReason,
+  getDatabaseMockReason,
+  getDb,
+  isDatabaseMocked,
+} from "@/lib/db";
 import { getEnvOwnerIds } from "@/lib/integration-config";
 import { requireOwner } from "@/lib/require-owner";
 import { recordAuditLog } from "@/lib/audit-sync";
@@ -24,29 +30,41 @@ async function safeRows<T>(sql: string, params: unknown[] = []): Promise<T[]> {
   }
 }
 
+async function safeRowsChecked<T>(sql: string, params: unknown[] = []): Promise<{ rows: T[]; ok: boolean; error?: string }> {
+  try {
+    const res = await getDb().query(sql, params);
+    return { rows: res.rows as T[], ok: true };
+  } catch (err) {
+    return { rows: [], ok: false, error: describeDatabaseError(err, "Table unavailable.") };
+  }
+}
+
 export async function GET() {
   const auth = await requireOwner();
   if ("response" in auth) return auth.response;
   if (isDatabaseMocked()) {
+    const dbReason = getDatabaseMockReason();
     return NextResponse.json(
       {
         admins: [],
         botManagers: [],
         hostingUsers: [],
         staffPermissions: [],
+        staffPermissionsReady: false,
         ownersCount: getEnvOwnerIds().size,
         maxOwners: 3,
         databaseMode: "mock",
+        databaseReason: describeDatabaseReason(dbReason),
       },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
   try {
-    const [admins, botManagers, hostingUsers, staffPermissions, owners] = await Promise.all([
+    const [admins, botManagers, hostingUsers, staffPermRes, owners] = await Promise.all([
       safeRows("SELECT user_id, granted_by, created_at FROM dashboard_administrators ORDER BY created_at DESC"),
       safeRows("SELECT user_id, granted_by, created_at FROM bot_management_access ORDER BY created_at DESC"),
       safeRows("SELECT user_id, granted_by, created_at FROM hosting_access ORDER BY created_at DESC"),
-      safeRows(
+      safeRowsChecked(
         `SELECT user_id, display_name, role_label, role_tier, can_staff_chat, can_announcements, can_manage_bot, can_manage_hosting, granted_by, created_at, updated_at
          FROM website_staff_permissions ORDER BY updated_at DESC`,
       ),
@@ -57,15 +75,18 @@ export async function GET() {
         admins,
         botManagers,
         hostingUsers,
-        staffPermissions,
+        staffPermissions: staffPermRes.rows,
+        staffPermissionsReady: staffPermRes.ok,
+        staffPermissionsError: staffPermRes.ok ? null : staffPermRes.error,
         ownersCount: Math.min(3, Math.max(getEnvOwnerIds().size, Number(owners[0]?.total ?? 0))),
         maxOwners: 3,
         databaseMode: "postgres",
+        databaseReason: null,
       },
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
-    return NextResponse.json({ error: "Could not load access records." }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json({ error: describeDatabaseError(err, "Could not load access records.") }, { status: 500 });
   }
 }
 
@@ -134,9 +155,9 @@ export async function POST(request: Request) {
         metadata: { roleLabel, roleTier, canStaffChat, canAnnouncements, canManageBot, canManageHosting },
       });
       return NextResponse.json({ ok: true, member: res.rows[0] }, { status: 201 });
-    } catch {
+    } catch (err) {
       return NextResponse.json(
-        { error: "Could not save website staff permissions. Make sure migrations/010_website_staff_permissions.sql has been applied." },
+        { error: describeDatabaseError(err, "Could not save website staff permissions.") },
         { status: 500 },
       );
     }

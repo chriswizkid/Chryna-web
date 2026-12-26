@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { getDb, isDatabaseMocked } from "@/lib/db";
+import {
+  describeDatabaseError,
+  describeDatabaseReason,
+  getDatabaseMockReason,
+  getDb,
+  isDatabaseMocked,
+} from "@/lib/db";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { callBotApi } from "@/lib/integrations";
@@ -25,6 +31,7 @@ export async function GET(_request: Request, { params }: Context) {
       {
         announcements: [],
         databaseMode: "mock",
+        databaseReason: describeDatabaseReason(getDatabaseMockReason()),
         canManageAnnouncements: auth.access.canManageAnnouncements,
       },
       { headers: { "Cache-Control": "no-store" } },
@@ -44,8 +51,8 @@ export async function GET(_request: Request, { params }: Context) {
       },
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
-    return fail("Could not load announcements.", 500);
+  } catch (err) {
+    return fail(describeDatabaseError(err, "Could not load announcements."), 500);
   }
 }
 
@@ -94,10 +101,7 @@ export async function POST(request: Request, { params }: Context) {
   }
 
   if (isDatabaseMocked()) {
-    return fail(
-      "Database persistence is not connected yet (mock mode active). Connect DATABASE_URL to save announcements.",
-      503,
-    );
+    return fail(describeDatabaseReason(getDatabaseMockReason()), 503);
   }
 
   let status: "draft" | "scheduled" | "pending_sync" | "sent" | "failed" =

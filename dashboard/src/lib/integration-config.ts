@@ -13,9 +13,22 @@ export function isConfiguredValue(value: string | undefined | null): boolean {
   return !PLACEHOLDER_PATTERN.test(trimmed);
 }
 
+export type DatabaseStatusReason =
+  | "connected"
+  | "mock_mode_forced"
+  | "missing_database_url"
+  | "invalid_database_url";
+
+export function getDatabaseUrl(): string | null {
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return null;
+  const trimmed = raw.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+  return trimmed || null;
+}
+
 export function isValidPostgresUrl(value: string | undefined | null): boolean {
   if (!isConfiguredValue(value)) return false;
-  const trimmed = value!.trim();
+  const trimmed = value!.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
   if (!/^postgres(?:ql)?:\/\//i.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed);
@@ -31,6 +44,14 @@ export function isValidPostgresUrl(value: string | undefined | null): boolean {
 
 export function isMockModeForced(): boolean {
   return process.env.CHRYNA_MOCK_MODE?.trim().toLowerCase() === "true";
+}
+
+export function getDatabaseStatus(): { configured: boolean; reason: DatabaseStatusReason } {
+  if (isMockModeForced()) return { configured: false, reason: "mock_mode_forced" };
+  const raw = getDatabaseUrl();
+  if (!raw) return { configured: false, reason: "missing_database_url" };
+  if (!isValidPostgresUrl(raw)) return { configured: false, reason: "invalid_database_url" };
+  return { configured: true, reason: "connected" };
 }
 
 export function getDiscordBotToken(): string | null {
@@ -98,7 +119,8 @@ export function isDiscordOAuthConfigured(): boolean {
 }
 
 export function getIntegrationReadiness() {
-  const databaseConfigured = !isMockModeForced() && isValidPostgresUrl(process.env.DATABASE_URL);
+  const dbStatus = getDatabaseStatus();
+  const databaseConfigured = dbStatus.configured;
   const discordBotConfigured = Boolean(getDiscordBotToken());
   const sessionConfigured = !isMockModeForced() && isConfiguredValue(process.env.SESSION_SECRET);
   const discordClientConfigured =
@@ -111,6 +133,7 @@ export function getIntegrationReadiness() {
 
   return {
     databaseConfigured,
+    databaseReason: dbStatus.reason,
     discordBotConfigured,
     discordOAuthConfigured: discordClientConfigured && sessionConfigured,
     sessionConfigured,

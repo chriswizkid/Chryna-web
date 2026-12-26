@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { getDb, isDatabaseMocked } from "@/lib/db";
+import {
+  describeDatabaseError,
+  describeDatabaseReason,
+  getDatabaseMockReason,
+  getDb,
+  isDatabaseMocked,
+} from "@/lib/db";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 import { recordAuditLog } from "@/lib/audit-sync";
 import { checkRateLimit, verifySameOrigin } from "@/lib/security";
@@ -36,9 +42,12 @@ export async function GET(_request: Request, { params }: Context) {
 
   const readiness = getIntegrationReadiness();
   if (isDatabaseMocked()) {
+    const dbReason = getDatabaseMockReason();
     return NextResponse.json(
       {
         databaseMode: "mock",
+        databaseReason: describeDatabaseReason(dbReason),
+        databaseReasonCode: dbReason,
         botApiConfigured: readiness.botApiConfigured,
         me: {
           id: auth.session.user.id,
@@ -251,7 +260,7 @@ export async function GET(_request: Request, { params }: Context) {
     );
   } catch (err) {
     console.error("[Chryna StaffChat] Bootstrap failed:", err);
-    return fail("Could not load Staff Chat. Make sure migration 009_staff_chat.sql has been applied.", 500);
+    return fail(describeDatabaseError(err, "Could not load Staff Chat."), 500);
   }
 }
 

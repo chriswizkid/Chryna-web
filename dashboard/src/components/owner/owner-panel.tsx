@@ -112,6 +112,10 @@ export default function OwnerPanel({
   const [botManagers, setBotManagers] = useState<AccessEntry[]>([]);
   const [hostingUsers, setHostingUsers] = useState<AccessEntry[]>([]);
   const [staffPermissions, setStaffPermissions] = useState<StaffPermission[]>([]);
+  const [accessDbMode, setAccessDbMode] = useState<"mock" | "postgres" | null>(null);
+  const [accessDbReason, setAccessDbReason] = useState<string>("");
+  const [staffPermissionsReady, setStaffPermissionsReady] = useState<boolean>(true);
+  const [staffPermissionsError, setStaffPermissionsError] = useState<string>("");
   const [ownersCount, setOwnersCount] = useState(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -160,6 +164,10 @@ export default function OwnerPanel({
           setBotManagers(d.botManagers ?? []);
           setHostingUsers(d.hostingUsers ?? []);
           setStaffPermissions(Array.isArray(d.staffPermissions) ? d.staffPermissions : []);
+          setAccessDbMode(d.databaseMode === "postgres" ? "postgres" : "mock");
+          setAccessDbReason(typeof d.databaseReason === "string" ? d.databaseReason : "");
+          setStaffPermissionsReady(d.staffPermissionsReady !== false);
+          setStaffPermissionsError(typeof d.staffPermissionsError === "string" ? d.staffPermissionsError : "");
           setOwnersCount(Number(d.ownersCount ?? 0));
         }
       } else if (current === "hosting") {
@@ -590,7 +598,11 @@ export default function OwnerPanel({
                 <h3 className="m-0 text-sm font-semibold">Website Staff ({staffPermissions.length})</h3>
                 {staffPermissions.length === 0 ? (
                   <p className="mt-2 text-xs text-[var(--muted)]">
-                    No custom website staff entries yet. Add a member above after running <code className="font-mono">migrations/010_website_staff_permissions.sql</code>.
+                    {accessDbMode === "mock"
+                      ? accessDbReason || "Database is not connected yet. Add DATABASE_URL in Cloudflare Worker environment variables and redeploy."
+                      : !staffPermissionsReady
+                        ? staffPermissionsError || "The website_staff_permissions table is missing on this Neon branch. Run migrations/010_website_staff_permissions.sql."
+                        : "No custom website staff entries yet. Add a Discord user ID above to grant permissions and a custom staff badge."}
                   </p>
                 ) : (
                   <div className="mt-3 divide-y divide-[var(--border)]">
