@@ -18,9 +18,18 @@ type Announcement = {
   created_at: string;
 };
 
-export default function AnnouncementsPage({ guildId }: { guildId: string }) {
+export default function AnnouncementsPage({
+  guildId,
+  canManageAnnouncements: initialCanManage = false,
+  onChanged,
+}: {
+  guildId: string;
+  canManageAnnouncements?: boolean;
+  onChanged?: () => void;
+}) {
   const { notify, confirmAction } = useFeedback();
   const [items, setItems] = useState<Announcement[]>([]);
+  const [canManage, setCanManage] = useState(initialCanManage);
   const [databaseMode, setDatabaseMode] = useState<"mock" | "postgres">("mock");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,6 +50,9 @@ export default function AnnouncementsPage({ guildId }: { guildId: string }) {
       const data = await res.json();
       setItems(Array.isArray(data.announcements) ? data.announcements : []);
       setDatabaseMode(data.databaseMode === "postgres" ? "postgres" : "mock");
+      if (typeof data.canManageAnnouncements === "boolean") {
+        setCanManage(data.canManageAnnouncements);
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : "Load failed.", "error");
     } finally {
@@ -82,6 +94,7 @@ export default function AnnouncementsPage({ guildId }: { guildId: string }) {
       setEmbedImageUrl("");
       setScheduledFor("");
       await load();
+      onChanged?.();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Save failed.", "error");
     } finally {
@@ -106,6 +119,7 @@ export default function AnnouncementsPage({ guildId }: { guildId: string }) {
       if (!res.ok) throw new Error(data.error || "Delete failed.");
       notify("Announcement deleted.", "success");
       await load();
+      onChanged?.();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Delete failed.", "error");
     }
@@ -119,6 +133,14 @@ export default function AnnouncementsPage({ guildId }: { guildId: string }) {
         </div>
       )}
 
+      {!canManage && (
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--muted)]">
+          Read-only view. Only <strong className="text-[var(--foreground)]">owners</strong> or users granted{" "}
+          <strong className="text-[var(--foreground)]">Announcements</strong> permission in the Owner Panel can post or delete announcements.
+        </div>
+      )}
+
+      {canManage && (
       <div className="grid gap-5 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
@@ -265,6 +287,7 @@ export default function AnnouncementsPage({ guildId }: { guildId: string }) {
           </div>
         </section>
       </div>
+      )}
 
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-6 backdrop-blur-xl">
         <div className="flex items-center justify-between gap-4">
@@ -291,14 +314,16 @@ export default function AnnouncementsPage({ guildId }: { guildId: string }) {
                     <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{item.last_error}</p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(item)}
-                  className="icon-button danger"
-                  aria-label={`Delete ${item.title}`}
-                >
-                  <Trash2 size={14} />
-                </button>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(item)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
+                    aria-label={`Delete ${item.title}`}
+                  >
+                    <Trash2 size={13} /> Delete
+                  </button>
+                )}
               </div>
             ))}
           </div>

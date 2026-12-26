@@ -5,13 +5,16 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Bot,
+  Crown,
   Moon,
   Power,
   RefreshCw,
   ScrollText,
   Server,
   Settings,
+  Shield,
   ShieldCheck,
+  Star,
   Sun,
   Trash2,
   UserPlus,
@@ -56,6 +59,18 @@ type AccessEntry = {
   created_at: string;
 };
 
+type StaffPermission = {
+  user_id: string;
+  display_name: string | null;
+  role_label: string;
+  role_tier: "owner" | "admin" | "manager" | "staff" | "viewer";
+  can_staff_chat: boolean;
+  can_announcements: boolean;
+  can_manage_bot: boolean;
+  can_manage_hosting: boolean;
+  updated_at?: string;
+};
+
 type LogEntry = {
   id: string;
   category: string;
@@ -96,6 +111,7 @@ export default function OwnerPanel({
   const [admins, setAdmins] = useState<AccessEntry[]>([]);
   const [botManagers, setBotManagers] = useState<AccessEntry[]>([]);
   const [hostingUsers, setHostingUsers] = useState<AccessEntry[]>([]);
+  const [staffPermissions, setStaffPermissions] = useState<StaffPermission[]>([]);
   const [ownersCount, setOwnersCount] = useState(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -114,6 +130,15 @@ export default function OwnerPanel({
   const [botVisibility, setBotVisibility] = useState("private");
   const [accessRole, setAccessRole] = useState<"admin" | "bot_management" | "hosting">("admin");
   const [accessUserId, setAccessUserId] = useState("");
+
+  const [staffUserId, setStaffUserId] = useState("");
+  const [staffDisplayName, setStaffDisplayName] = useState("");
+  const [staffRoleLabel, setStaffRoleLabel] = useState("Website Staff");
+  const [staffRoleTier, setStaffRoleTier] = useState<StaffPermission["role_tier"]>("staff");
+  const [staffCanChat, setStaffCanChat] = useState(true);
+  const [staffCanAnnounce, setStaffCanAnnounce] = useState(false);
+  const [staffCanBot, setStaffCanBot] = useState(false);
+  const [staffCanHost, setStaffCanHost] = useState(false);
 
   const loadTab = useCallback(async (current: OwnerTab) => {
     setLoading(true);
@@ -134,6 +159,7 @@ export default function OwnerPanel({
           setAdmins(d.admins ?? []);
           setBotManagers(d.botManagers ?? []);
           setHostingUsers(d.hostingUsers ?? []);
+          setStaffPermissions(Array.isArray(d.staffPermissions) ? d.staffPermissions : []);
           setOwnersCount(Number(d.ownersCount ?? 0));
         }
       } else if (current === "hosting") {
@@ -233,6 +259,76 @@ export default function OwnerPanel({
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return notify(d.error || "Revoke failed.", "error");
     notify("Access revoked.", "success");
+    await loadTab("access");
+  };
+
+  const saveWebsiteStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/v1/owner/access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        role: "website_staff",
+        userId: staffUserId,
+        displayName: staffDisplayName,
+        roleLabel: staffRoleLabel,
+        roleTier: staffRoleTier,
+        canStaffChat: staffCanChat,
+        canAnnouncements: staffCanAnnounce,
+        canManageBot: staffCanBot,
+        canManageHosting: staffCanHost,
+      }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return notify(d.error || "Could not save staff permissions.", "error");
+    notify("Website staff permissions & badge saved.", "success");
+    setStaffUserId("");
+    setStaffDisplayName("");
+    await loadTab("access");
+  };
+
+  const toggleStaffPermission = async (
+    member: StaffPermission,
+    field: "can_staff_chat" | "can_announcements" | "can_manage_bot" | "can_manage_hosting",
+  ) => {
+    const keyMap = {
+      can_staff_chat: "canStaffChat",
+      can_announcements: "canAnnouncements",
+      can_manage_bot: "canManageBot",
+      can_manage_hosting: "canManageHosting",
+    } as const;
+    const nextVal = !member[field];
+    const res = await fetch("/api/v1/owner/access", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: member.user_id,
+        [keyMap[field]]: nextVal,
+      }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return notify(d.error || "Update failed.", "error");
+    setStaffPermissions((prev) =>
+      prev.map((m) => (m.user_id === member.user_id ? { ...m, [field]: nextVal } : m)),
+    );
+    notify("Permission updated.", "success");
+  };
+
+  const revokeWebsiteStaff = async (member: StaffPermission) => {
+    const ok = await confirmAction({
+      title: `Remove website staff "${member.display_name || member.user_id}"?`,
+      message: "This revokes their Staff Chat, Announcements, and custom staff badge permissions.",
+      confirmLabel: "Remove staff",
+      danger: true,
+    });
+    if (!ok) return;
+    const res = await fetch(
+      `/api/v1/owner/access?role=website_staff&userId=${encodeURIComponent(member.user_id)}`,
+      { method: "DELETE" },
+    );
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return notify(d.error || "Remove failed.", "error");
+    notify("Website staff member removed.", "success");
     await loadTab("access");
   };
 
@@ -416,8 +512,152 @@ export default function OwnerPanel({
           {tab === "access" && (
             <div className="space-y-5">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--glass-panel-bg)] px-4 py-3 text-xs text-[var(--muted)]">
-                Platform enforces a maximum of 3 owner accounts ({ownersCount}/3 currently configured). Owner IDs remain server-side only.
+                Platform enforces a maximum of 3 owner accounts ({ownersCount}/3 currently configured). Owner IDs remain server-side only. Use the Website Staff Permissions form below to grant <strong className="text-[var(--foreground)]">Staff Chat</strong>, <strong className="text-[var(--foreground)]">Announcements</strong>, and custom staff badges shown beside their name.
               </div>
+
+              {/* Editable Website Staff Permissions & Badge Manager */}
+              <form
+                onSubmit={saveWebsiteStaff}
+                className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-6"
+              >
+                <div>
+                  <h3 className="m-0 text-sm font-semibold">Website Staff Permissions &amp; Badges</h3>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    Add or update a website staff member. Anyone given Staff Chat access gets their staff logo and role name beside their name in Staff Chat.
+                  </p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+                  <input
+                    required
+                    value={staffUserId}
+                    onChange={(e) => setStaffUserId(e.target.value)}
+                    placeholder="Discord User ID (17–20 digits)"
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 font-mono text-xs text-[var(--foreground)]"
+                  />
+                  <input
+                    value={staffDisplayName}
+                    onChange={(e) => setStaffDisplayName(e.target.value)}
+                    placeholder="Display name (optional)"
+                    maxLength={64}
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)]"
+                  />
+                  <input
+                    required
+                    value={staffRoleLabel}
+                    onChange={(e) => setStaffRoleLabel(e.target.value)}
+                    placeholder="Badge label (e.g. Head Staff)"
+                    maxLength={32}
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)]"
+                  />
+                  <select
+                    value={staffRoleTier}
+                    onChange={(e) => setStaffRoleTier(e.target.value as StaffPermission["role_tier"])}
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)]"
+                  >
+                    <option value="staff">Badge: Staff (Shield)</option>
+                    <option value="manager">Badge: Manager (Star)</option>
+                    <option value="admin">Badge: Admin (Verified)</option>
+                    <option value="owner">Badge: Owner (Crown)</option>
+                    <option value="viewer">Badge: Viewer (Read-only)</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <label className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-3 py-2">
+                    <input type="checkbox" checked={staffCanChat} onChange={(e) => setStaffCanChat(e.target.checked)} className="accent-indigo-600" />
+                    See Website Staff Chat
+                  </label>
+                  <label className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-3 py-2">
+                    <input type="checkbox" checked={staffCanAnnounce} onChange={(e) => setStaffCanAnnounce(e.target.checked)} className="accent-indigo-600" />
+                    Manage Announcements
+                  </label>
+                  <label className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-3 py-2">
+                    <input type="checkbox" checked={staffCanBot} onChange={(e) => setStaffCanBot(e.target.checked)} className="accent-indigo-600" />
+                    Bot Management
+                  </label>
+                  <label className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-3 py-2">
+                    <input type="checkbox" checked={staffCanHost} onChange={(e) => setStaffCanHost(e.target.checked)} className="accent-indigo-600" />
+                    Hosting Controls
+                  </label>
+                </div>
+
+                <div className="flex justify-end">
+                  <button type="submit" className="primary-button">Save staff permissions</button>
+                </div>
+              </form>
+
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-6">
+                <h3 className="m-0 text-sm font-semibold">Website Staff ({staffPermissions.length})</h3>
+                {staffPermissions.length === 0 ? (
+                  <p className="mt-2 text-xs text-[var(--muted)]">
+                    No custom website staff entries yet. Add a member above after running <code className="font-mono">migrations/010_website_staff_permissions.sql</code>.
+                  </p>
+                ) : (
+                  <div className="mt-3 divide-y divide-[var(--border)]">
+                    {staffPermissions.map((m) => {
+                      const BadgeIcon =
+                        m.role_tier === "owner"
+                          ? Crown
+                          : m.role_tier === "admin"
+                            ? ShieldCheck
+                            : m.role_tier === "manager"
+                              ? Star
+                              : Shield;
+                      return (
+                        <div key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-[var(--foreground)]">
+                                {m.display_name || m.user_id}
+                              </span>
+                              <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/35 bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-700 dark:text-indigo-300">
+                                <BadgeIcon size={10} />
+                                {m.role_label}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">{m.user_id}</div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {([
+                              ["can_staff_chat", "Staff Chat"],
+                              ["can_announcements", "Announcements"],
+                              ["can_manage_bot", "Bot"],
+                              ["can_manage_hosting", "Hosting"],
+                            ] as const).map(([field, label]) => (
+                              <label
+                                key={field}
+                                className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] ${
+                                  m[field]
+                                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                    : "border-[var(--border)] bg-[var(--glass-subtle-bg)] text-[var(--muted)]"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={m[field]}
+                                  onChange={() => void toggleStaffPermission(m, field)}
+                                  className="accent-emerald-600"
+                                />
+                                {label}
+                              </label>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => void revokeWebsiteStaff(m)}
+                              className="ml-1 rounded p-1 text-rose-500 hover:bg-rose-500/10"
+                              title="Remove website staff"
+                              aria-label={`Remove ${m.display_name || m.user_id}`}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               <form onSubmit={grantAccess} className="flex flex-wrap gap-3 rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-6">
                 <select
                   value={accessRole}

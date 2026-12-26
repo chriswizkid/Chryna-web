@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession, sessionNeedsRefresh } from "@/lib/discord-auth";
-import { resolveDashboardGuildAccess } from "@/lib/discord-permissions";
+import { GuildAccessError, resolveDashboardGuildAccess } from "@/lib/discord-permissions";
 
 export async function requireGuildAccess(guildId: string) {
   if (!/^\d{17,20}$/.test(guildId)) {
@@ -46,9 +46,18 @@ export async function requireGuildAccess(guildId: string) {
 
     return { session, access: result.access };
   } catch (error) {
-    console.error("[Chryna Dashboard] Guild access check failed:", error);
+    if (error instanceof GuildAccessError) {
+      return {
+        response: NextResponse.json({ error: error.message }, { status: error.status }),
+      };
+    }
+    const detail = error instanceof Error ? error.message : "Unknown error";
+    console.error("[Chryna Dashboard] Guild access check failed:", detail);
     return {
-      response: NextResponse.json({ error: "Unable to verify server access. Try again." }, { status: 502 }),
+      response: NextResponse.json(
+        { error: `Unable to verify server access: ${detail}` },
+        { status: 502 },
+      ),
     };
   }
 }

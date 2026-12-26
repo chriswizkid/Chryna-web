@@ -9,7 +9,9 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Crown,
   Edit3,
+  Eye,
   Hash,
   MessageSquareText,
   Pin,
@@ -22,7 +24,9 @@ import {
   Send,
   Settings2,
   Shield,
+  ShieldCheck,
   SmilePlus,
+  Star,
   Trash2,
   Users,
   X,
@@ -141,11 +145,22 @@ const PRIORITY_STYLES: Record<Priority, { label: string; badge: string; border: 
 };
 
 function RoleBadge({ label, tier }: { label: string; tier: RoleTier }) {
+  const Icon =
+    tier === "owner"
+      ? Crown
+      : tier === "admin"
+        ? ShieldCheck
+        : tier === "manager"
+          ? Star
+          : tier === "viewer"
+            ? Eye
+            : Shield;
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide leading-none ${ROLE_STYLES[tier] ?? ROLE_STYLES.staff}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide leading-none ${ROLE_STYLES[tier] ?? ROLE_STYLES.staff}`}
     >
-      {label}
+      <Icon size={10} className="shrink-0" />
+      <span>{label}</span>
     </span>
   );
 }

@@ -22,7 +22,11 @@ export async function GET(_request: Request, { params }: Context) {
   if ("response" in auth) return auth.response;
   if (isDatabaseMocked()) {
     return NextResponse.json(
-      { announcements: [], databaseMode: "mock" },
+      {
+        announcements: [],
+        databaseMode: "mock",
+        canManageAnnouncements: auth.access.canManageAnnouncements,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -33,7 +37,11 @@ export async function GET(_request: Request, { params }: Context) {
       [guildId],
     );
     return NextResponse.json(
-      { announcements: res.rows, databaseMode: "postgres" },
+      {
+        announcements: res.rows,
+        databaseMode: "postgres",
+        canManageAnnouncements: auth.access.canManageAnnouncements,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {
@@ -46,8 +54,8 @@ export async function POST(request: Request, { params }: Context) {
   const { guildId } = await params;
   const auth = await requireGuildAccess(guildId);
   if ("response" in auth) return auth.response;
-  if (!auth.access.canManageGuild && !auth.access.canManageBot) {
-    return fail("You do not have permission to manage announcements.", 403);
+  if (!auth.access.canManageAnnouncements) {
+    return fail("Only owners or users granted Announcement permission in the Owner Panel can post announcements.", 403);
   }
   const rl = checkRateLimit(`announcements:${auth.session.user.id}:${guildId}`, 20, 60_000);
   if (!rl.allowed) {
@@ -159,8 +167,8 @@ export async function DELETE(request: Request, { params }: Context) {
   const { guildId } = await params;
   const auth = await requireGuildAccess(guildId);
   if ("response" in auth) return auth.response;
-  if (!auth.access.canManageGuild && !auth.access.canManageBot) {
-    return fail("You do not have permission to delete announcements.", 403);
+  if (!auth.access.canManageAnnouncements) {
+    return fail("Only owners or users granted Announcement permission in the Owner Panel can delete announcements.", 403);
   }
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!uuidPattern.test(id)) return fail("Invalid announcement ID.");

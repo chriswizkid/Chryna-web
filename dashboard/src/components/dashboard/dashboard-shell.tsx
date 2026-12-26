@@ -25,6 +25,7 @@ import {
   Activity,
   Archive,
   BarChart3,
+  Bell,
   Bot,
   ChevronDown,
   ChevronLeft,
@@ -45,6 +46,7 @@ import {
   ShieldCheck,
   Sun,
   Ticket,
+  Trash2,
   UserCog,
   Users,
   Webhook,
@@ -116,7 +118,17 @@ type DashboardShellProps = {
   serverName: string;
   isGlobalOwner: boolean;
   canAccessStaffChat: boolean;
+  canManageAnnouncements: boolean;
   user: DiscordUser;
+};
+
+type AnnouncementItem = {
+  id: string;
+  title: string;
+  content: string;
+  embed_color: string;
+  status: string;
+  created_at: string;
 };
 
 type LiveStatus = {
@@ -140,6 +152,8 @@ export default function DashboardShell({
   serverId,
   serverName,
   isGlobalOwner,
+  canAccessStaffChat,
+  canManageAnnouncements,
   user,
 }: DashboardShellProps) {
   const router = useRouter();
@@ -151,6 +165,76 @@ export default function DashboardShell({
   const [search, setSearch] = useState("");
   const [liveStatus, setLiveStatus] = useState<LiveStatus | null>(null);
   const [readiness, setReadiness] = useState<ReadinessFlags | null>(null);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  const [notiOpen, setNotiOpen] = useState(false);
+  const readStorageKey = `chryna_read_noti:${user.id}:${serverId}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(readStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          void Promise.resolve().then(() => setReadAnnouncementIds(parsed.map(String)));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [readStorageKey]);
+
+  const loadAnnouncements = useMemo(
+    () => async () => {
+      try {
+        const res = await fetch(`/api/v1/guild/${serverId}/announcements`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.announcements)) {
+          setAnnouncements(data.announcements);
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    },
+    [serverId],
+  );
+
+  useEffect(() => {
+    void Promise.resolve().then(loadAnnouncements);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadAnnouncements();
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [loadAnnouncements]);
+
+  const unreadCount = useMemo(
+    () => announcements.filter((a) => !readAnnouncementIds.includes(a.id)).length,
+    [announcements, readAnnouncementIds],
+  );
+
+  const markAllRead = () => {
+    const allIds = [...new Set([...readAnnouncementIds, ...announcements.map((a) => a.id)])];
+    setReadAnnouncementIds(allIds);
+    try {
+      window.localStorage.setItem(readStorageKey, JSON.stringify(allIds));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    try {
+      const res = await fetch(
+        `/api/v1/guild/${serverId}/announcements?id=${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) return;
+      setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    } catch {
+      // Ignore network errors
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -188,11 +272,16 @@ export default function DashboardShell({
     };
   }, [serverId]);
 
+  const visiblePages = useMemo(
+    () => allPages.filter((name) => name !== "Staff Chat" || isGlobalOwner || canAccessStaffChat),
+    [isGlobalOwner, canAccessStaffChat],
+  );
+
   const matchingPages = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
-    return allPages.filter((name) => name.toLowerCase().includes(q));
-  }, [search]);
+    return visiblePages.filter((name) => name.toLowerCase().includes(q));
+  }, [search, visiblePages]);
 
   const changePage = (page: string) => {
     setActivePage(page);
@@ -278,21 +367,23 @@ export default function DashboardShell({
           {navigation.map((group) => (
             <div className="nav-group" key={group.label}>
               {!collapsed && <span className="sidebar-label">{group.label}</span>}
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = activePage === item.name;
-                return (
-                  <button
-                    key={item.name}
-                    title={collapsed ? item.name : undefined}
-                    className={`nav-item ${active ? "nav-item-active" : ""}`}
-                    onClick={() => changePage(item.name)}
-                  >
-                    <Icon size={17} strokeWidth={1.8} />
-                    {!collapsed && <span>{item.name}</span>}
-                  </button>
-                );
-              })}
+              {group.items
+                .filter((item) => item.name !== "Staff Chat" || isGlobalOwner || canAccessStaffChat)
+                .map((item) => {
+                  const Icon = item.icon;
+                  const active = activePage === item.name;
+                  return (
+                    <button
+                      key={item.name}
+                      title={collapsed ? item.name : undefined}
+                      className={`nav-item ${active ? "nav-item-active" : ""}`}
+                      onClick={() => changePage(item.name)}
+                    >
+                      <Icon size={17} strokeWidth={1.8} />
+                      {!collapsed && <span>{item.name}</span>}
+                    </button>
+                  );
+                })}
             </div>
           ))}
 
@@ -374,6 +465,16 @@ export default function DashboardShell({
           </div>
 
           <div className="topbar-actions relative">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="icon-button"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+
             <label className="search-box">
               <Search size={15} />
               <input
@@ -400,15 +501,133 @@ export default function DashboardShell({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="icon-button"
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            >
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotiOpen((v) => !v)}
+                className="icon-button relative"
+                aria-label={`Announcements notifications (${unreadCount} unread)`}
+                title="Announcements"
+              >
+                <Bell size={16} />
+                {unreadCount > 0 && (
+                  <span
+                    className="absolute -right-1 -bottom-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-[var(--background)] tabular-nums"
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notiOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Close notifications"
+                    onClick={() => setNotiOpen(false)}
+                    className="fixed inset-0 z-30 cursor-default bg-transparent"
+                  />
+                  <div className="absolute right-0 top-11 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--glass-surface-strong)] shadow-2xl backdrop-blur-xl">
+                    <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                      <div className="text-xs font-bold text-[var(--foreground)]">
+                        Announcements
+                        {unreadCount > 0 && (
+                          <span className="ml-2 rounded-full bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] text-rose-600 dark:text-rose-400">
+                            {unreadCount} new
+                          </span>
+                        )}
+                      </div>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllRead}
+                          className="text-[11px] font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border)]">
+                      {announcements.length === 0 ? (
+                        <div className="px-4 py-6 text-center text-xs text-[var(--muted)]">
+                          No announcements yet.
+                        </div>
+                      ) : (
+                        announcements.slice(0, 10).map((item) => {
+                          const isUnread = !readAnnouncementIds.includes(item.id);
+                          return (
+                            <div
+                              key={item.id}
+                              className={`flex items-start justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-[var(--glass-subtle-bg)] ${
+                                isUnread ? "bg-indigo-500/[0.06]" : ""
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...new Set([...readAnnouncementIds, item.id])];
+                                  setReadAnnouncementIds(next);
+                                  try {
+                                    window.localStorage.setItem(readStorageKey, JSON.stringify(next));
+                                  } catch {
+                                    // ignore
+                                  }
+                                  setNotiOpen(false);
+                                  changePage("Announcements");
+                                }}
+                                className="min-w-0 flex-1 text-left"
+                              >
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="h-2 w-2 shrink-0 rounded-full"
+                                    style={{ backgroundColor: item.embed_color || "#6366f1" }}
+                                  />
+                                  <span className="truncate text-xs font-semibold text-[var(--foreground)]">
+                                    {item.title}
+                                  </span>
+                                  {isUnread && (
+                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                                  )}
+                                </div>
+                                <p className="m-0 mt-1 line-clamp-2 text-[11px] leading-relaxed text-[var(--muted)]">
+                                  {item.content}
+                                </p>
+                                <span className="mt-1 block font-mono text-[10px] text-[var(--muted)]">
+                                  {new Date(item.created_at).toLocaleDateString()}
+                                </span>
+                              </button>
+                              {canManageAnnouncements && (
+                                <button
+                                  type="button"
+                                  onClick={() => void deleteNotification(item.id)}
+                                  title="Delete announcement"
+                                  aria-label={`Delete ${item.title}`}
+                                  className="shrink-0 rounded p-1 text-[var(--muted)] hover:text-rose-500"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                    <div className="border-t border-[var(--border)] px-4 py-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotiOpen(false);
+                          changePage("Announcements");
+                        }}
+                        className="w-full rounded-lg py-1 text-center text-[11px] font-semibold text-indigo-600 hover:bg-[var(--glass-subtle-bg)] dark:text-indigo-400"
+                      >
+                        Open Announcements
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
 
             {user.avatar ? (
               <Image
@@ -573,12 +792,16 @@ export default function DashboardShell({
             <CustomCommandsPage guildId={serverId} />
           ) : activePage === "Webhooks" ? (
             <WebhooksPage guildId={serverId} />
-          ) : activePage === "Staff Chat" ? (
+          ) : activePage === "Staff Chat" && (isGlobalOwner || canAccessStaffChat) ? (
             <StaffChatPage guildId={serverId} />
           ) : activePage === "Staff Management" ? (
             <StaffPage guildId={serverId} />
           ) : activePage === "Announcements" ? (
-            <AnnouncementsPage guildId={serverId} />
+            <AnnouncementsPage
+              guildId={serverId}
+              canManageAnnouncements={canManageAnnouncements}
+              onChanged={() => void loadAnnouncements()}
+            />
           ) : activePage === "Analytics" ? (
             <AnalyticsPage guildId={serverId} />
           ) : activePage === "Backups" ? (

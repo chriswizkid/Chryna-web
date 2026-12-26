@@ -34,6 +34,7 @@ export default async function DashboardPage({
       serverName={result.access.guildName}
       isGlobalOwner={result.access.isGlobalOwner}
       canAccessStaffChat={result.access.canAccessStaffChat}
+      canManageAnnouncements={result.access.canManageAnnouncements}
       user={session.user}
     />
   );

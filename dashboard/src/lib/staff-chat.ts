@@ -60,86 +60,41 @@ export async function resolveStaffIdentity(
 ): Promise<StaffIdentity | null> {
   if (access.isGlobalOwner) {
     return {
-      roleLabel: "Owner",
+      roleLabel: access.websiteRoleLabel?.trim() || "Owner",
       roleTier: "owner",
       canModerateChat: true,
       canManageChannels: true,
       canPinMessages: true,
     };
   }
-  if (access.isGuildOwner) {
-    return {
-      roleLabel: "Server Owner",
-      roleTier: "owner",
-      canModerateChat: true,
-      canManageChannels: true,
-      canPinMessages: true,
-    };
-  }
-  if (access.isDashboardAdministrator) {
-    return {
-      roleLabel: "Dashboard Admin",
-      roleTier: "admin",
-      canModerateChat: true,
-      canManageChannels: true,
-      canPinMessages: true,
-    };
+
+  // Only verified website staff (owners, dashboard admins, bot managers, or owner-granted Staff Chat users) can access Staff Chat.
+  if (!access.canAccessStaffChat && !access.isDashboardAdministrator && !access.canManageBot) {
+    return null;
   }
 
-  let customRole: { role_label: string; access_level: string } | null = null;
-  if (!isDatabaseMocked()) {
-    try {
-      const res = await getDb().query<{ role_label: string; access_level: string }>(
-        `SELECT role_label, access_level
-         FROM guild_staff_access
-         WHERE guild_id=$1 AND user_id=$2 AND status='active'
-         LIMIT 1`,
-        [guildId, userId],
-      );
-      customRole = res.rows[0] ?? null;
-    } catch {
-      customRole = null;
-    }
-  }
-
-  if (customRole) {
-    const tier: StaffRoleTier =
-      customRole.access_level === "admin"
-        ? "admin"
-        : customRole.access_level === "manager"
-          ? "manager"
-          : customRole.access_level === "viewer"
-            ? "viewer"
-            : "staff";
-    const label = customRole.role_label?.trim() || (tier === "admin" ? "Admin" : tier === "manager" ? "Manager" : "Staff");
+  if (access.websiteRoleLabel) {
+    const tier: StaffRoleTier = access.websiteRoleTier ?? (access.isDashboardAdministrator ? "admin" : "staff");
     return {
-      roleLabel: label.slice(0, 32),
+      roleLabel: access.websiteRoleLabel.trim().slice(0, 32),
       roleTier: tier,
-      canModerateChat: tier === "admin" || tier === "manager" || access.isAdministrator,
-      canManageChannels: tier === "admin" || access.isAdministrator,
+      canModerateChat: tier === "owner" || tier === "admin" || tier === "manager" || access.isDashboardAdministrator,
+      canManageChannels: tier === "owner" || tier === "admin" || access.isDashboardAdministrator,
       canPinMessages: tier !== "viewer",
     };
   }
 
-  if (access.isAdministrator) {
+  if (access.isDashboardAdministrator) {
     return {
-      roleLabel: "Admin",
+      roleLabel: "Website Admin",
       roleTier: "admin",
       canModerateChat: true,
       canManageChannels: true,
       canPinMessages: true,
     };
   }
-  if (access.canManageGuild) {
-    return {
-      roleLabel: "Manager",
-      roleTier: "manager",
-      canModerateChat: true,
-      canManageChannels: false,
-      canPinMessages: true,
-    };
-  }
-  if (access.canManageBot || access.canAccessStaffChat) {
+
+  if (access.canManageBot) {
     return {
       roleLabel: "Bot Staff",
       roleTier: "staff",
@@ -149,7 +104,46 @@ export async function resolveStaffIdentity(
     };
   }
 
-  return null;
+  // Check optional guild_staff_access label only for users already authorized as website staff.
+  if (!isDatabaseMocked()) {
+    try {
+      const res = await getDb().query<{ role_label: string; access_level: string }>(
+        `SELECT role_label, access_level
+         FROM guild_staff_access
+         WHERE guild_id=$1 AND user_id=$2 AND status='active'
+         LIMIT 1`,
+        [guildId, userId],
+      );
+      const custom = res.rows[0];
+      if (custom) {
+        const tier: StaffRoleTier =
+          custom.access_level === "admin"
+            ? "admin"
+            : custom.access_level === "manager"
+              ? "manager"
+              : custom.access_level === "viewer"
+                ? "viewer"
+                : "staff";
+        return {
+          roleLabel: (custom.role_label?.trim() || "Website Staff").slice(0, 32),
+          roleTier: tier,
+          canModerateChat: tier === "admin" || tier === "manager",
+          canManageChannels: tier === "admin",
+          canPinMessages: tier !== "viewer",
+        };
+      }
+    } catch {
+      // Ignore missing optional table
+    }
+  }
+
+  return {
+    roleLabel: "Website Staff",
+    roleTier: "staff",
+    canModerateChat: false,
+    canManageChannels: false,
+    canPinMessages: true,
+  };
 }
 
 export async function ensureDefaultStaffChannels(guildId: string, actorId: string) {

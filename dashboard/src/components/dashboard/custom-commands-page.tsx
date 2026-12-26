@@ -1,10 +1,26 @@
 "use client";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Code2, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Bot,
+  CheckCircle2,
+  Code2,
+  Copy,
+  Edit3,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Shield,
+  Terminal,
+  Trash2,
+} from "lucide-react";
 import { useFeedback } from "@/components/ui/feedback";
 
 type Role = { id: string; name: string };
-type Channel = { id: string; name: string };
+type Channel = { id: string; name: string; type?: number };
 type Command = {
   id: number;
   name: string;
@@ -15,6 +31,7 @@ type Command = {
   last_run_at: string | null;
   last_error: string | null;
 };
+
 type Editor = {
   id: number | null;
   trigger: string;
@@ -51,6 +68,17 @@ const blank: Editor = {
   actionRoleId: "",
 };
 
+const TEMPLATE_VARS = [
+  { token: "{user}", hint: "Mentions the user" },
+  { token: "{user.id}", hint: "User ID" },
+  { token: "{user.tag}", hint: "Username tag" },
+  { token: "{server}", hint: "Server name" },
+  { token: "{memberCount}", hint: "Member count" },
+  { token: "{channel}", hint: "Current channel" },
+  { token: "{prefix}", hint: "Server prefix" },
+  { token: "{args}", hint: "Command arguments" },
+] as const;
+
 function fromRow(row: Command): Editor {
   const d = row.definition || {};
   const required = Array.isArray(d.requiredRoleIds) ? d.requiredRoleIds.map(String) : [];
@@ -86,7 +114,7 @@ function previewResponse(raw: string) {
     .replaceAll("{memberCount}", "128")
     .replaceAll("{channel}", "#general")
     .replaceAll("{prefix}", "-")
-    .replaceAll("{args}", "example");
+    .replaceAll("{args}", "hello world");
 }
 
 export default function CustomCommandsPage({ guildId }: { guildId: string }) {
@@ -94,6 +122,7 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
   const [commands, setCommands] = useState<Command[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
+  const [view, setView] = useState<"list" | "editor">("list");
   const [editor, setEditor] = useState<Editor>(blank);
   const [limit, setLimit] = useState(25);
   const [plan, setPlan] = useState("free");
@@ -108,17 +137,20 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
     setError("");
     try {
       const [a, b] = await Promise.all([
-        fetch("/api/dashboard/" + guildId + "/custom-commands", { cache: "no-store" }),
-        fetch("/api/dashboard/" + guildId + "/ticket-resources", { cache: "no-store" }),
+        fetch(`/api/dashboard/${guildId}/custom-commands`, { cache: "no-store" }),
+        fetch(`/api/dashboard/${guildId}/ticket-resources`, { cache: "no-store" }),
       ]);
-      const [data, res] = await Promise.all([a.json(), b.json()]);
+      const [data, res] = await Promise.all([a.json().catch(() => ({})), b.json().catch(() => ({}))]);
       if (!a.ok) throw new Error(data.error || "Could not load custom commands.");
-      if (!b.ok) throw new Error(res.error || "Could not load roles and channels.");
-      setCommands(data.commands || []);
-      setLimit(data.limit || 25);
-      setPlan(data.plan || "free");
-      setRoles(res.roles || []);
-      setChannels((res.channels || []).filter((c: Channel & { type?: number }) => c.type === 0));
+      setCommands(Array.isArray(data.commands) ? data.commands : []);
+      setLimit(Number(data.limit) || 25);
+      setPlan(data.plan === "premium" ? "premium" : "free");
+      if (b.ok) {
+        setRoles(Array.isArray(res.roles) ? res.roles : []);
+        setChannels(
+          Array.isArray(res.channels) ? res.channels.filter((c: Channel) => c.type === 0) : [],
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load custom commands.");
     } finally {
@@ -147,7 +179,8 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
       if (!q) return true;
       return (
         cmd.name.toLowerCase().includes(q) ||
-        (cmd.description || "").toLowerCase().includes(q)
+        (cmd.description || "").toLowerCase().includes(q) ||
+        grp.toLowerCase().includes(q)
       );
     });
   }, [commands, search, groupFilter]);
@@ -156,15 +189,88 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
     setEditor((old) => ({ ...old, [key]: value }));
     setNotice("");
   }
-  function edit(row: Command) {
-    setEditor(fromRow(row));
-    setError("");
-    setNotice("");
-  }
-  function newCommand() {
+
+  function openNew() {
     setEditor({ ...blank });
     setError("");
     setNotice("");
+    setView("editor");
+  }
+
+  function openEdit(row: Command) {
+    setEditor(fromRow(row));
+    setError("");
+    setNotice("");
+    setView("editor");
+  }
+
+  function cloneCommand(row: Command) {
+    const cloned = fromRow(row);
+    setEditor({
+      ...cloned,
+      id: null,
+      trigger: `${cloned.trigger}-copy`.slice(0, 32),
+      displayName: cloned.displayName ? `${cloned.displayName} (Copy)` : "",
+    });
+    setError("");
+    setNotice("");
+    setView("editor");
+  }
+
+  function toggleRoleChip(roleId: string) {
+    if (editor.roleMode === "required") {
+      patch(
+        "requiredRoleIds",
+        editor.requiredRoleIds.includes(roleId)
+          ? editor.requiredRoleIds.filter((id) => id !== roleId)
+          : [...editor.requiredRoleIds, roleId],
+      );
+    } else {
+      patch(
+        "ignoredRoleIds",
+        editor.ignoredRoleIds.includes(roleId)
+          ? editor.ignoredRoleIds.filter((id) => id !== roleId)
+          : [...editor.ignoredRoleIds, roleId],
+      );
+    }
+  }
+
+  function insertToken(token: string) {
+    patch("response", `${editor.response}${token}`.slice(0, 10000));
+  }
+
+  async function quickToggleEnabled(row: Command) {
+    const d = row.definition || {};
+    const action = (d.action || {}) as Record<string, unknown>;
+    try {
+      const r = await fetch(`/api/dashboard/${guildId}/custom-commands`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: row.id,
+          trigger: row.name,
+          displayName: row.description || String(d.displayName || ""),
+          caseSensitive: d.caseSensitive === true,
+          enabled: !row.enabled,
+          response: String(d.response || ""),
+          group: String(d.group || ""),
+          outputErrorAsResponse: d.outputErrorAsResponse !== false,
+          redirectErrorChannelId: String(d.redirectErrorChannelId || ""),
+          cooldownSeconds: Number(d.cooldownSeconds) || 0,
+          requiredRoleIds: Array.isArray(d.requiredRoleIds) ? d.requiredRoleIds : [],
+          ignoredRoleIds: Array.isArray(d.ignoredRoleIds) ? d.ignoredRoleIds : [],
+          action: { type: action.type || "none", roleId: action.roleId || "" },
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "Could not toggle command.");
+      setCommands((prev) =>
+        prev.map((c) => (c.id === row.id ? { ...c, enabled: !row.enabled } : c)),
+      );
+      notify(`${row.name} ${!row.enabled ? "enabled" : "disabled"}.`, "success");
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Toggle failed.", "error");
+    }
   }
 
   async function save() {
@@ -174,12 +280,12 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
     try {
       const payload = {
         id: editor.id,
-        trigger: editor.trigger,
-        displayName: editor.displayName,
+        trigger: editor.trigger.trim(),
+        displayName: editor.displayName.trim(),
         caseSensitive: editor.caseSensitive,
         enabled: editor.enabled,
         response: editor.response,
-        group: editor.group,
+        group: editor.group.trim(),
         outputErrorAsResponse: editor.outputErrorAsResponse,
         redirectErrorChannelId: editor.redirectErrorChannelId,
         cooldownSeconds: editor.cooldownSeconds,
@@ -187,18 +293,17 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
         ignoredRoleIds: editor.roleMode === "ignored" ? editor.ignoredRoleIds : [],
         action: { type: editor.actionType, roleId: editor.actionRoleId },
       };
-      const r = await fetch("/api/dashboard/" + guildId + "/custom-commands", {
+      const r = await fetch(`/api/dashboard/${guildId}/custom-commands`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "Could not save command.");
-      setNotice("Custom command saved.");
+      setNotice("Custom command saved and queued for bot sync.");
       notify("Custom command saved.", "success");
       await load();
-      const row = commands.find((c) => c.id === editor.id);
-      if (!row) newCommand();
+      setView("list");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save command.");
     } finally {
@@ -206,23 +311,25 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
     }
   }
 
-  async function remove(id: number) {
+  async function remove(row: Command) {
     const ok = await confirmAction({
-      title: "Delete this custom command?",
-      message: "This removes the trigger and response from your server immediately.",
+      title: `Delete command "-${row.name}"?`,
+      message: "This removes the trigger and response from your server and queues deletion for the bot.",
       confirmLabel: "Delete command",
       danger: true,
     });
     if (!ok) return;
     try {
-      const r = await fetch("/api/dashboard/" + guildId + "/custom-commands?id=" + id, {
+      const r = await fetch(`/api/dashboard/${guildId}/custom-commands?id=${row.id}`, {
         method: "DELETE",
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Could not delete command.");
-      setCommands((old) => old.filter((c) => c.id !== id));
-      if (editor.id === id) newCommand();
-      setNotice("Custom command deleted.");
+      setCommands((old) => old.filter((c) => c.id !== row.id));
+      if (editor.id === row.id) {
+        setEditor({ ...blank });
+        setView("list");
+      }
       notify("Custom command deleted.", "success");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not delete command.");
@@ -231,129 +338,631 @@ export default function CustomCommandsPage({ guildId }: { guildId: string }) {
 
   if (loading) {
     return (
-      <section className="panel placeholder-panel">
-        <RefreshCw size={20} className="servers-spinner" />
-        <h3>Loading custom commands</h3>
-      </section>
+      <div className="flex h-64 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] text-sm text-[var(--muted)] backdrop-blur-xl">
+        <RefreshCw size={16} className="mr-2 animate-spin" /> Loading custom commands...
+      </div>
     );
   }
 
-  const selected = editor.roleMode === "required" ? editor.requiredRoleIds : editor.ignoredRoleIds;
-  const setSelected = (ids: string[]) =>
-    editor.roleMode === "required" ? patch("requiredRoleIds", ids) : patch("ignoredRoleIds", ids);
+  const quotaPct = Math.min(100, Math.round((commands.length / Math.max(1, limit)) * 100));
+  const activeRoleIds = editor.roleMode === "required" ? editor.requiredRoleIds : editor.ignoredRoleIds;
 
   return (
-    <div className="custom-commands-content">
-      <div className="section-heading">
-        <div>
-          <h3>Custom commands</h3>
-          <p>Create server-specific commands with safe text responses and optional role actions.</p>
-        </div>
-        <div className="custom-command-counter font-mono tabular-nums">
-          {commands.length}/{limit} · {plan === "premium" ? "Premium" : "Normal"}
-        </div>
-      </div>
-      {error && <p className="ticket-panel-error"><AlertCircle size={14} />{error}</p>}
-      {notice && <p className="ticket-panel-sync"><CheckCircle2 size={14} />{notice}</p>}
-      <div className="custom-command-layout">
-        <section className="panel custom-command-list">
-          <div className="panel-heading">
-            <div>
-              <h3>Your commands</h3>
-              <p>Choose a command to edit it.</p>
-            </div>
-            <button className="subtle-button" onClick={newCommand}>
-              <Plus size={15} /> New
-            </button>
+    <div className="space-y-5">
+      {/* YAGPDB-inspired header bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 backdrop-blur-xl">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Terminal size={18} className="text-indigo-500" />
+            <h2 className="m-0 text-base font-bold text-[var(--foreground)]">
+              Custom Commands
+            </h2>
+            <span className="rounded-md border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--muted)]">
+              {plan === "premium" ? "Premium" : "Standard"}
+            </span>
           </div>
-          <label className="flex items-center gap-2 rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-2.5 py-1.5 text-xs">
-            <Search size={13} className="text-[var(--muted)]" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search triggers..."
-              className="w-full bg-transparent text-[var(--foreground)] outline-none placeholder:text-[var(--muted)]"
-            />
-          </label>
-          {groups.length > 1 && (
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
-            >
-              {groups.map((g) => (
-                <option key={g} value={g}>{g === "all" ? "All groups" : g}</option>
-              ))}
-            </select>
-          )}
-          {filteredCommands.length === 0 ? (
-            <div className="empty-state">
-              <Code2 size={22} />
-              <strong>No custom commands found</strong>
-              <span>Create your first command on the right.</span>
-            </div>
-          ) : (
-            filteredCommands.map((row) => (
-              <div
-                className={"custom-command-row " + (editor.id === row.id ? "selected" : "")}
-                key={row.id}
-              >
-                <button onClick={() => edit(row)}>
-                  <strong>{row.description || row.name}</strong>
-                  <code>-{row.name}</code>
-                  <small>{row.enabled ? "Enabled" : "Disabled"} · {row.run_count || 0} runs</small>
-                </button>
-                <button className="icon-button danger" title="Delete command" onClick={() => void remove(row.id)}>
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))
-          )}
-        </section>
+          <p className="m-0 text-xs text-[var(--muted)]">
+            Trigger-based commands with variables, role gates, cooldowns, and instant bot sync.
+          </p>
+        </div>
 
-        <section className="panel custom-command-editor">
-          <div className="panel-heading">
-            <div>
-              <h3>{editor.id ? "Editing custom command" : "New custom command"}</h3>
-              <p>Command editor</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="min-w-[140px]">
+            <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+              <span>Command slots</span>
+              <span className="font-mono font-semibold text-[var(--foreground)] tabular-nums">
+                {commands.length} / {limit}
+              </span>
             </div>
-            <Code2 size={18} />
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
+              <div
+                className="h-full rounded-full bg-indigo-600 transition-all"
+                style={{ width: `${quotaPct}%` }}
+              />
+            </div>
           </div>
-          <label>Trigger type<select value="command" disabled><option value="command">Command</option></select></label>
-          <small>Runs when the server prefix and trigger are typed, e.g. -fun.</small>
-          <label>Trigger<input value={editor.trigger} onChange={(e) => patch("trigger", e.target.value)} maxLength={32} placeholder="fun" /></label>
-          <label className="inline-toggle"><input type="checkbox" checked={editor.caseSensitive} onChange={(e) => patch("caseSensitive", e.target.checked)} /> Case sensitive?</label>
-          <label>Name (optional)<input value={editor.displayName} onChange={(e) => patch("displayName", e.target.value)} maxLength={100} placeholder="A friendly name for this command" /></label>
-          <label className="inline-toggle"><input type="checkbox" checked={editor.enabled} onChange={(e) => patch("enabled", e.target.checked)} /> Command enabled?</label>
-          <label>Response ({editor.response.length}/10000)<textarea rows={8} value={editor.response} onChange={(e) => patch("response", e.target.value)} maxLength={10000} placeholder="Hello {user}! Welcome to {server}." /></label>
-          <div className="template-help">Variables: <code>{"{user}"}</code> <code>{"{user.id}"}</code> <code>{"{user.tag}"}</code> <code>{"{server}"}</code> <code>{"{memberCount}"}</code> <code>{"{channel}"}</code> <code>{"{prefix}"}</code> <code>{"{args}"}</code></div>
-          {editor.response.trim() && (
-            <div className="welcome-preview">
-              <div><strong>Response preview</strong><small>Example values</small></div>
-              <p>{previewResponse(editor.response)}</p>
-            </div>
+
+          {view === "list" ? (
+            <button
+              type="button"
+              onClick={openNew}
+              disabled={commands.length >= limit}
+              className="primary-button"
+            >
+              <Plus size={15} /> Create command
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              className="subtle-button"
+            >
+              <ArrowLeft size={14} /> Back to list
+            </button>
           )}
-          <label>Custom command group<input value={editor.group} onChange={(e) => patch("group", e.target.value)} maxLength={60} placeholder="None" /></label>
-          <label className="inline-toggle"><input type="checkbox" checked={editor.outputErrorAsResponse} onChange={(e) => patch("outputErrorAsResponse", e.target.checked)} /> Output errors as a command response</label>
-          <label>Redirect errors to selected channel<select value={editor.redirectErrorChannelId} onChange={(e) => patch("redirectErrorChannelId", e.target.value)}><option value="">None — respond in the command channel</option>{channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
-          <label>Cooldown (seconds)<input type="number" min={0} max={3600} value={editor.cooldownSeconds} onChange={(e) => patch("cooldownSeconds", Number(e.target.value))} /></label>
-          <div className="role-restrictions"><strong>Role restrictions</strong><div className="inline-options"><label><input type="radio" checked={editor.roleMode === "required"} onChange={() => patch("roleMode", "required")} /> Require at least one selected role</label><label><input type="radio" checked={editor.roleMode === "ignored"} onChange={() => patch("roleMode", "ignored")} /> Ignore selected roles</label></div><select multiple size={5} value={selected} onChange={(e) => setSelected(Array.from(e.target.selectedOptions).map((o) => o.value))}>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></div>
-          <div className="role-restrictions"><strong>Optional role action</strong><p>Grant or remove a configured role from the person who runs this command.</p><select value={editor.actionType} onChange={(e) => patch("actionType", e.target.value as Editor["actionType"])}><option value="none">No role action</option><option value="add_role">Add role to command user</option><option value="remove_role">Remove role from command user</option></select>{editor.actionType !== "none" && <select value={editor.actionRoleId} onChange={(e) => patch("actionRoleId", e.target.value)}><option value="">Choose role</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select>}</div>
-          {editor.id && (() => {
-            const row = commands.find((c) => c.id === editor.id);
-            return row ? (
-              <div className="custom-command-stats">
-                <span>Run count: {row.run_count || 0}</span>
-                <span>Last run: {row.last_run_at ? new Date(row.last_run_at).toLocaleString() : "Never"}</span>
-                <span>Last error: {row.last_error || "None"}</span>
-              </div>
-            ) : null;
-          })()}
-          <button className="primary-button" onClick={() => void save()} disabled={saving}>
-            <Save size={15} />{saving ? "Saving…" : "Save command"}
-          </button>
-        </section>
+        </div>
       </div>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+          <AlertCircle size={15} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {notice && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300">
+          <CheckCircle2 size={15} className="shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {/* LIST VIEW (Clean YAGPDB Table Style) */}
+      {view === "list" ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {groups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGroupFilter(g)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    groupFilter === g
+                      ? "border-indigo-500/40 bg-indigo-600 text-white"
+                      : "border-[var(--border)] bg-[var(--glass-subtle-bg)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  {g === "all" ? `All (${commands.length})` : g}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="relative flex items-center">
+                <Search size={13} className="pointer-events-none absolute left-2.5 text-[var(--muted)]" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search trigger, name, group..."
+                  className="w-56 rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] py-1.5 pl-8 pr-3 text-xs text-[var(--foreground)] focus:outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="icon-button"
+                title="Refresh commands"
+                aria-label="Refresh commands"
+              >
+                <RefreshCw size={14} />
+              </button>
+            </div>
+          </div>
+
+          <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] backdrop-blur-xl">
+            {filteredCommands.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--glass-subtle-bg)] text-indigo-500">
+                  <Code2 size={22} />
+                </div>
+                <h3 className="mt-4 text-sm font-bold text-[var(--foreground)]">
+                  {commands.length === 0 ? "No custom commands yet" : "No matching commands"}
+                </h3>
+                <p className="mt-1 max-w-sm text-xs text-[var(--muted)]">
+                  {commands.length === 0
+                    ? "Build YAGPDB-style custom commands with triggers, variables, role restrictions, and automatic role actions."
+                    : "Try clearing your search or switching group filter."}
+                </p>
+                {commands.length === 0 && (
+                  <button type="button" onClick={openNew} className="primary-button mt-4">
+                    <Plus size={14} /> Create your first command
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--glass-subtle-bg)] text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                      <th className="px-4 py-3">ID</th>
+                      <th className="px-4 py-3">Trigger</th>
+                      <th className="px-4 py-3">Group</th>
+                      <th className="px-4 py-3">Restrictions</th>
+                      <th className="px-4 py-3">Cooldown</th>
+                      <th className="px-4 py-3">Runs</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {filteredCommands.map((row) => {
+                      const d = row.definition || {};
+                      const grp = String(d.group || "").trim();
+                      const req = Array.isArray(d.requiredRoleIds) ? d.requiredRoleIds.length : 0;
+                      const ign = Array.isArray(d.ignoredRoleIds) ? d.ignoredRoleIds.length : 0;
+                      const cd = Number(d.cooldownSeconds) || 0;
+                      return (
+                        <tr
+                          key={row.id}
+                          className="transition-colors hover:bg-[var(--glass-subtle-bg)]"
+                        >
+                          <td className="px-4 py-3 font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                            #{row.id}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <code className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                -{row.name}
+                              </code>
+                              <span className="truncate text-[var(--muted)]">
+                                {row.description || "Command trigger"}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            {grp ? (
+                              <span className="rounded-md border border-[var(--border)] bg-[var(--glass-surface)] px-2 py-0.5 text-[11px] text-[var(--foreground)]">
+                                {grp}
+                              </span>
+                            ) : (
+                              <span className="text-[var(--muted)]">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--muted)]">
+                            {req > 0
+                              ? `Requires ${req} role${req > 1 ? "s" : ""}`
+                              : ign > 0
+                                ? `Ignores ${ign} role${ign > 1 ? "s" : ""}`
+                                : "Everyone"}
+                          </td>
+                          <td className="px-4 py-3 font-mono tabular-nums text-[var(--muted)]">
+                            {cd > 0 ? `${cd}s` : "None"}
+                          </td>
+                          <td className="px-4 py-3 font-mono tabular-nums text-[var(--foreground)]">
+                            {row.run_count || 0}
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => void quickToggleEnabled(row)}
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide transition-colors ${
+                                row.enabled
+                                  ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                  : "border-[var(--border)] bg-[var(--glass-surface)] text-[var(--muted)]"
+                              }`}
+                            >
+                              {row.enabled ? "Enabled" : "Disabled"}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEdit(row)}
+                                className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--glass-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--foreground)] hover:border-indigo-500/40 hover:text-indigo-600"
+                              >
+                                <Edit3 size={12} /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => cloneCommand(row)}
+                                title="Clone command"
+                                aria-label={`Clone ${row.name}`}
+                                className="rounded-md border border-[var(--border)] bg-[var(--glass-surface)] p-1.5 text-[var(--muted)] hover:text-[var(--foreground)]"
+                              >
+                                <Copy size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void remove(row)}
+                                title="Delete command"
+                                aria-label={`Delete ${row.name}`}
+                                className="rounded-md border border-rose-500/25 bg-rose-500/10 p-1.5 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        /* EDITOR VIEW (YAGPDB-Style Split Workspace) */
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Left: Structured Command Editor */}
+          <div className="space-y-5 lg:col-span-8">
+            {/* Trigger Card */}
+            <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 backdrop-blur-xl">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+                <h3 className="m-0 text-sm font-bold text-[var(--foreground)]">
+                  {editor.id ? `Edit Custom Command #${editor.id}` : "Create Custom Command"}
+                </h3>
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--foreground)]">
+                  <input
+                    type="checkbox"
+                    checked={editor.enabled}
+                    onChange={(e) => patch("enabled", e.target.checked)}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  Enabled
+                </label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Trigger Type
+                  <select
+                    value="command"
+                    disabled
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)] opacity-80"
+                  >
+                    <option value="command">Command (prefix + trigger)</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Trigger (letters, numbers, _ or -)
+                  <div className="flex overflow-hidden rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)]">
+                    <span className="flex items-center border-r border-[var(--border)] bg-[var(--glass-subtle-bg)] px-2.5 font-mono text-xs text-[var(--muted)]">
+                      prefix
+                    </span>
+                    <input
+                      value={editor.trigger}
+                      onChange={(e) => patch("trigger", e.target.value)}
+                      maxLength={32}
+                      placeholder="rules"
+                      className="w-full bg-transparent px-3 py-2 font-mono text-xs text-[var(--foreground)] focus:outline-none"
+                    />
+                  </div>
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Name / Description (optional)
+                  <input
+                    value={editor.displayName}
+                    onChange={(e) => patch("displayName", e.target.value)}
+                    maxLength={100}
+                    placeholder="Shows server rules"
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Group (optional)
+                  <input
+                    value={editor.group}
+                    onChange={(e) => patch("group", e.target.value)}
+                    maxLength={60}
+                    placeholder="Utility, Fun, Moderation..."
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
+                <input
+                  type="checkbox"
+                  checked={editor.caseSensitive}
+                  onChange={(e) => patch("caseSensitive", e.target.checked)}
+                  className="accent-indigo-600"
+                />
+                Case sensitive trigger matching
+              </label>
+            </section>
+
+            {/* Response Card */}
+            <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 backdrop-blur-xl">
+              <div className="flex items-center justify-between">
+                <h3 className="m-0 text-sm font-bold text-[var(--foreground)]">Response</h3>
+                <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                  {editor.response.length} / 10000
+                </span>
+              </div>
+
+              <textarea
+                rows={9}
+                value={editor.response}
+                onChange={(e) => patch("response", e.target.value)}
+                maxLength={10000}
+                placeholder="Hello {user}! Welcome to {server} ({memberCount} members)."
+                className="w-full rounded-xl border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--foreground)] focus:border-indigo-500/50 focus:outline-none"
+              />
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-medium text-[var(--muted)]">Insert:</span>
+                {TEMPLATE_VARS.map((v) => (
+                  <button
+                    key={v.token}
+                    type="button"
+                    title={v.hint}
+                    onClick={() => insertToken(v.token)}
+                    className="rounded-md border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-2 py-1 font-mono text-[11px] text-indigo-700 transition-colors hover:border-indigo-500/40 hover:bg-indigo-500/10 dark:text-indigo-300"
+                  >
+                    {v.token}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Restrictions, Cooldown & Actions Card */}
+            <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 backdrop-blur-xl">
+              <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
+                <Shield size={15} className="text-indigo-500" />
+                <h3 className="m-0 text-sm font-bold text-[var(--foreground)]">
+                  Restrictions, Cooldown &amp; Role Action
+                </h3>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Cooldown (seconds)
+                  <input
+                    type="number"
+                    min={0}
+                    max={3600}
+                    value={editor.cooldownSeconds}
+                    onChange={(e) => patch("cooldownSeconds", Math.max(0, Math.min(3600, Number(e.target.value) || 0)))}
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 font-mono text-xs text-[var(--foreground)]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Redirect errors to channel
+                  <select
+                    value={editor.redirectErrorChannelId}
+                    onChange={(e) => patch("redirectErrorChannelId", e.target.value)}
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)]"
+                  >
+                    <option value="">Command channel (default)</option>
+                    {channels.map((ch) => (
+                      <option key={ch.id} value={ch.id}>#{ch.name}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
+                <input
+                  type="checkbox"
+                  checked={editor.outputErrorAsResponse}
+                  onChange={(e) => patch("outputErrorAsResponse", e.target.checked)}
+                  className="accent-indigo-600"
+                />
+                Output errors directly as a command response
+              </label>
+
+              <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--glass-subtle-bg)] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--foreground)]">Role permissions</span>
+                  <div className="flex gap-1.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => patch("roleMode", "required")}
+                      className={`rounded-md border px-2.5 py-1 font-medium ${
+                        editor.roleMode === "required"
+                          ? "border-indigo-500/40 bg-indigo-600 text-white"
+                          : "border-[var(--border)] bg-[var(--glass-surface)] text-[var(--muted)]"
+                      }`}
+                    >
+                      Require role
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => patch("roleMode", "ignored")}
+                      className={`rounded-md border px-2.5 py-1 font-medium ${
+                        editor.roleMode === "ignored"
+                          ? "border-rose-500/40 bg-rose-600 text-white"
+                          : "border-[var(--border)] bg-[var(--glass-surface)] text-[var(--muted)]"
+                      }`}
+                    >
+                      Ignore role
+                    </button>
+                  </div>
+                </div>
+                {roles.length === 0 ? (
+                  <p className="m-0 text-[11px] text-[var(--muted)]">
+                    Connect Discord bot token to load server roles. Leave empty to allow everyone.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {roles.map((r) => {
+                      const picked = activeRoleIds.includes(r.id);
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => toggleRoleChip(r.id)}
+                          className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            picked
+                              ? editor.roleMode === "required"
+                                ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
+                                : "border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                              : "border-[var(--border)] bg-[var(--glass-surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                          }`}
+                        >
+                          @{r.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                  Optional role action
+                  <select
+                    value={editor.actionType}
+                    onChange={(e) => patch("actionType", e.target.value as Editor["actionType"])}
+                    className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)]"
+                  >
+                    <option value="none">No role action</option>
+                    <option value="add_role">Give role to user</option>
+                    <option value="remove_role">Remove role from user</option>
+                  </select>
+                </label>
+
+                {editor.actionType !== "none" && (
+                  <label className="flex flex-col gap-1.5 text-xs text-[var(--muted)]">
+                    Target role
+                    <select
+                      value={editor.actionRoleId}
+                      onChange={(e) => patch("actionRoleId", e.target.value)}
+                      className="rounded-lg border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-3 py-2 text-xs text-[var(--foreground)]"
+                    >
+                      <option value="">Choose a role...</option>
+                      {roles.map((r) => (
+                        <option key={r.id} value={r.id}>@{r.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            </section>
+
+            {/* Footer Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {editor.id ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const found = commands.find((c) => c.id === editor.id);
+                    if (found) void remove(found);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
+                >
+                  <Trash2 size={14} /> Delete command
+                </button>
+              ) : (
+                <div />
+              )}
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setView("list")} className="subtle-button">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void save()}
+                  disabled={saving}
+                  className="primary-button"
+                >
+                  <Save size={14} /> {saving ? "Saving..." : "Save command"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Live Discord Preview & Info */}
+          <aside className="space-y-4 lg:col-span-4">
+            <div className="sticky top-20 space-y-4">
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 backdrop-blur-xl">
+                <h4 className="m-0 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Live Discord Preview
+                </h4>
+                <div className="mt-3 rounded-xl border border-[var(--border)] bg-[#2b2d31] p-4 text-xs text-slate-100">
+                  <div className="mb-2 flex items-center gap-2 text-[11px] text-slate-300">
+                    <span className="font-semibold text-white">Member</span>
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
+                      -{editor.trigger || "trigger"}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+                      <Bot size={16} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-white">Chryna</span>
+                        <span className="rounded bg-indigo-500 px-1 py-0.5 text-[9px] font-bold uppercase leading-none text-white">
+                          APP
+                        </span>
+                        <span className="text-[10px] text-slate-400">Today</span>
+                      </div>
+                      <p className="m-0 mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200">
+                        {editor.response.trim()
+                          ? previewResponse(editor.response)
+                          : "Type a response on the left to preview how Chryna replies in Discord."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 backdrop-blur-xl">
+                <h4 className="m-0 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Quick Variable Reference
+                </h4>
+                <div className="mt-3 space-y-1.5 text-[11px]">
+                  {TEMPLATE_VARS.map((v) => (
+                    <div key={v.token} className="flex items-center justify-between gap-2">
+                      <code className="font-mono text-indigo-600 dark:text-indigo-400">
+                        {v.token}
+                      </code>
+                      <span className="text-[var(--muted)]">{v.hint}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {editor.id && (() => {
+                const row = commands.find((c) => c.id === editor.id);
+                if (!row) return null;
+                return (
+                  <section className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-5 text-xs backdrop-blur-xl">
+                    <h4 className="m-0 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                      Stats
+                    </h4>
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex justify-between">
+                        <span className="text-[var(--muted)]">Total runs</span>
+                        <span className="font-mono font-semibold tabular-nums text-[var(--foreground)]">
+                          {row.run_count || 0}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--muted)]">Last run</span>
+                        <span className="text-[var(--foreground)]">
+                          {row.last_run_at ? new Date(row.last_run_at).toLocaleDateString() : "Never"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[var(--muted)]">Last error</span>
+                        <span className="truncate text-[var(--foreground)]">{row.last_error || "None"}</span>
+                      </div>
+                    </div>
+                  </section>
+                );
+              })()}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
