@@ -17,6 +17,7 @@ import RolesPage from "@/components/dashboard/roles-page";
 import CustomCommandsPage from "@/components/dashboard/custom-commands-page";
 import WebhooksPage from "@/components/dashboard/webhooks-page";
 import StaffPage from "@/components/dashboard/staff-page";
+import StaffChatPage from "@/components/dashboard/staff-chat-page";
 import AnnouncementsPage from "@/components/dashboard/announcements-page";
 import AnalyticsPage from "@/components/dashboard/analytics-page";
 import SettingsPage from "@/components/dashboard/settings-page";
@@ -35,6 +36,7 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  MessageSquareText,
   Moon,
   Search,
   Server,
@@ -78,6 +80,7 @@ const navigation = [
   {
     label: "OPERATIONS",
     items: [
+      { name: "Staff Chat", icon: MessageSquareText },
       { name: "Staff Management", icon: UserCog },
       { name: "Announcements", icon: Megaphone },
       { name: "Analytics", icon: BarChart3 },
@@ -100,6 +103,7 @@ const pageDescriptions: Record<string, string> = {
   "Roles & Automation": "Join roles, boost roles, and delegated role managers.",
   "Custom Commands": "Trigger-based server commands with role rules and previews.",
   Webhooks: "Protected event webhooks with masked URLs and delivery logs.",
+  "Staff Chat": "Real-time team channels with server-verified role badges, pins, replies, and triage tags.",
   "Staff Management": "Website dashboard access separated from Discord permissions.",
   Announcements: "Draft, schedule, and send announcements with live preview.",
   Analytics: "Verified member, command, ticket, and moderation activity.",
@@ -445,7 +449,7 @@ export default function DashboardShell({
                   <h2>Server workspace ready.</h2>
                   <p>
                     Server ID <code className="font-mono text-xs">{serverId}</code> · Choose any
-                    of the 15 modules in the sidebar. Metrics remain honest and never fabricate
+                    of the 16 modules in the sidebar. Metrics remain honest and never fabricate
                     disconnected data.
                   </p>
                 </div>
@@ -531,11 +535,11 @@ export default function DashboardShell({
                   </div>
                   <div className="quick-links">
                     {[
+                      { name: "Staff Chat", icon: MessageSquareText, page: "Staff Chat" },
                       { name: "Manage tickets", icon: Ticket, page: "Tickets" },
                       { name: "Welcome messages", icon: MessageSquare, page: "Welcome & Goodbye" },
                       { name: "Moderation", icon: ShieldCheck, page: "Moderation" },
                       { name: "Webhooks", icon: Webhook, page: "Webhooks" },
-                      { name: "Backups", icon: Archive, page: "Backups" },
                       { name: "Settings & sync", icon: Settings, page: "Settings" },
                     ].map((item) => {
                       const Icon = item.icon;
@@ -569,6 +573,8 @@ export default function DashboardShell({
             <CustomCommandsPage guildId={serverId} />
           ) : activePage === "Webhooks" ? (
             <WebhooksPage guildId={serverId} />
+          ) : activePage === "Staff Chat" ? (
+            <StaffChatPage guildId={serverId} />
           ) : activePage === "Staff Management" ? (
             <StaffPage guildId={serverId} />
           ) : activePage === "Announcements" ? (

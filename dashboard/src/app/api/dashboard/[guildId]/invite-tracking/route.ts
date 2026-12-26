@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -13,7 +14,7 @@ async function authorise(guildId: string) {
   if (!result.access.canManageGuild && !result.access.canManageBot) {
     return { response: fail("You do not have permission to change invite tracking.", 403) };
   }
-  return { access: result.access };
+  return { access: result.access, userId: result.session.user.id };
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -67,7 +68,9 @@ export async function POST(request: Request, { params }: Context) {
       "UPDATE guild_configs SET invite_tracking=$2::jsonb,updated_at=NOW() WHERE guild_id=$1",
       [guildId, JSON.stringify({ enabled: body.enabled })],
     );
-    return NextResponse.json({ ok: true, enabled: body.enabled });
+    const sync = await enqueueSyncJob({ guildId, resource: "invite_tracking", action: "update", payload: { enabled: body.enabled }, actorId: auth.userId });
+    await recordAuditLog({ guildId, actorId: auth.userId, action: "invite_tracking.update", target: body.enabled ? "enabled" : "disabled" });
+    return NextResponse.json({ ok: true, enabled: body.enabled, syncStatus: sync.status });
   } catch (error) {
     console.error("[Chryna Dashboard] Invite tracking write failed:", error);
     return fail("Could not save invite tracking settings.", 500);

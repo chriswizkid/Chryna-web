@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
@@ -17,7 +18,7 @@ async function authorised(guildId: string) {
   if (!result.access.canManageGuild && !result.access.canManageBot) {
     return { response: error("You do not have permission to change server messages.", 403) };
   }
-  return { access: result.access };
+  return { access: result.access, userId: result.session.user.id };
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -84,7 +85,9 @@ export async function POST(request: Request, { params }: Context) {
       `UPDATE guild_configs SET ${column}=$2::jsonb,updated_at=NOW() WHERE guild_id=$1`,
       [guildId, JSON.stringify(value)],
     );
-    return NextResponse.json({ ok: true, settings: value });
+    const sync = await enqueueSyncJob({ guildId, resource: column, action: "update", payload: value, actorId: auth.userId });
+    await recordAuditLog({ guildId, actorId: auth.userId, action: `${column}.update`, target: channelId || null });
+    return NextResponse.json({ ok: true, settings: value, syncStatus: sync.status });
   } catch (cause) {
     console.error("[Chryna Dashboard] Welcome settings write failed:", cause);
     return error("Could not save these settings. Please try again.", 500);

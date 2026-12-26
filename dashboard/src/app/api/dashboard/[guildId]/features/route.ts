@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -19,7 +20,7 @@ async function authorise(guildId: string) {
   if (!result.access.canManageGuild && !result.access.canManageBot) {
     return { response: fail("You do not have permission to change bot features.", 403) };
   }
-  return { access: result.access };
+  return { access: result.access, userId: result.session.user.id };
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -62,7 +63,10 @@ export async function POST(request: Request, { params }: Context) {
       "UPDATE guild_configs SET modules=COALESCE(modules,'{}'::jsonb) || $2::jsonb,updated_at=NOW() WHERE guild_id=$1 RETURNING modules",
       [guildId, JSON.stringify(updates)],
     );
-    return NextResponse.json({ ok: true, modules: result.rows[0]?.modules ?? updates });
+    const modules = result.rows[0]?.modules ?? updates;
+    const sync = await enqueueSyncJob({ guildId, resource: "features", action: "modules.update", payload: { modules: updates }, actorId: auth.userId });
+    await recordAuditLog({ guildId, actorId: auth.userId, action: "features.update", target: Object.keys(updates).join(",") });
+    return NextResponse.json({ ok: true, modules, syncStatus: sync.status });
   } catch (error) {
     console.error("[Chryna Dashboard] Feature settings write failed:", error);
     return fail("Could not save feature settings.", 500);

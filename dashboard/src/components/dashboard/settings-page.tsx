@@ -280,6 +280,43 @@ export default function SettingsPage({ guildId }: { guildId: string }) {
           </section>
 
           <section className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-6 backdrop-blur-xl">
+            <h3 className="m-0 text-base font-semibold text-[var(--foreground)]">
+              How website changes reach the Wispbyte bot
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
+              Every change you save on this website is written to PostgreSQL and queued in{" "}
+              <code className="font-mono text-[11px] text-[var(--foreground)]">sync_jobs</code>.
+              For changes to take effect on your Wispbyte bot, connect one or both of these:
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--glass-subtle-bg)] p-4 text-xs">
+                <div className="font-semibold text-[var(--foreground)]">1. Shared PostgreSQL (Recommended)</div>
+                <p className="mt-1 leading-relaxed text-[var(--muted)]">
+                  Set the exact same{" "}
+                  <code className="font-mono text-[11px] text-[var(--foreground)]">DATABASE_URL</code>{" "}
+                  in Cloudflare Workers and Wispbyte so the bot reads updated{" "}
+                  <code className="font-mono text-[11px] text-[var(--foreground)]">guild_configs</code>{" "}
+                  directly.
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--glass-subtle-bg)] p-4 text-xs">
+                <div className="font-semibold text-[var(--foreground)]">2. Pull / Push Sync API</div>
+                <p className="mt-1 leading-relaxed text-[var(--muted)]">
+                  Set{" "}
+                  <code className="font-mono text-[11px] text-[var(--foreground)]">CHRYNA_BOT_API_TOKEN</code>{" "}
+                  and have the bot poll{" "}
+                  <code className="font-mono text-[11px] text-[var(--foreground)]">GET /api/v1/bot/sync</code>{" "}
+                  (and acknowledge with{" "}
+                  <code className="font-mono text-[11px] text-[var(--foreground)]">POST</code>). If your bot also
+                  has a public URL, set{" "}
+                  <code className="font-mono text-[11px] text-[var(--foreground)]">CHRYNA_BOT_API_URL</code>{" "}
+                  for instant push.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--glass-panel-bg)] p-6 backdrop-blur-xl">
             <h3 className="m-0 text-base font-semibold text-[var(--foreground)]">Recent sync jobs</h3>
             {loading ? (
               <p className="mt-3 text-xs text-[var(--muted)]">Loading...</p>

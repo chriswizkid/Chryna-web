@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
@@ -41,7 +42,7 @@ async function authorise(guildId: string) {
   if (!result.access.canManageGuild && !result.access.canManageBot) {
     return { response: fail("You do not have permission to manage AutoMod.", 403) };
   }
-  return { access: result.access };
+  return { access: result.access, userId: result.session.user.id };
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -152,7 +153,9 @@ export async function POST(request: Request, { params }: Context) {
     const db = getDb();
     await db.query("INSERT INTO guild_configs (guild_id) VALUES ($1) ON CONFLICT (guild_id) DO NOTHING", [guildId]);
     await db.query("UPDATE guild_configs SET automod=$2::jsonb,updated_at=NOW() WHERE guild_id=$1", [guildId, JSON.stringify(settings)]);
-    return NextResponse.json({ ok: true, settings });
+    const sync = await enqueueSyncJob({ guildId, resource: "automod", action: "update", payload: settings, actorId: auth.userId });
+    await recordAuditLog({ guildId, actorId: auth.userId, action: "automod.update", target: settings.enabled ? "enabled" : "disabled" });
+    return NextResponse.json({ ok: true, settings, syncStatus: sync.status });
   } catch (error) {
     console.error("[Chryna Dashboard] AutoMod save failed:", error);
     return fail("Could not save AutoMod settings.", 500);

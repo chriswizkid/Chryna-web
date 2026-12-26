@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
@@ -13,7 +14,7 @@ async function authorise(guildId: string) {
   const result = await requireGuildAccess(guildId);
   if ("response" in result) return { response: result.response };
   if (!result.access.canManageGuild && !result.access.canManageBot) return { response: fail("You cannot manage roles for this server.", 403) };
-  return { access: result.access };
+  return { access: result.access, userId: result.session.user.id };
 }
 async function resources(guildId: string, includeMembers = true) {
   const token = getDiscordBotToken();
@@ -99,7 +100,9 @@ export async function POST(request:Request,{params}:Context) {
     if(members.some(ok=>!ok)) return fail("One or more selected role managers are not members of this server.");
     await db.query("INSERT INTO guild_configs (guild_id) VALUES ($1) ON CONFLICT (guild_id) DO NOTHING",[guildId]);
     await db.query("UPDATE guild_configs SET role_automation=$2::jsonb,role_manager_ids=$3::jsonb,updated_at=NOW() WHERE guild_id=$1",[guildId,JSON.stringify(automation),JSON.stringify(managerIds)]);
-    return NextResponse.json({ok:true,automation,roleManagerIds:managerIds,managerLimit:limit});
+    const sync = await enqueueSyncJob({ guildId, resource: "roles", action: "automation.update", payload: { automation, roleManagerIds: managerIds }, actorId: auth.userId });
+    await recordAuditLog({ guildId, actorId: auth.userId, action: "roles.update", target: `${managerIds.length} managers` });
+    return NextResponse.json({ok:true,automation,roleManagerIds:managerIds,managerLimit:limit,syncStatus:sync.status});
   } catch(error) {
     console.error("[Chryna Dashboard] Role settings save failed:",error);
     return fail("Could not save role settings. Check that Chryna can access this server.",502);

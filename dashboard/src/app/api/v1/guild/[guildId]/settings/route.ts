@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb, isDatabaseMocked } from "@/lib/db";
 import { getIntegrationReadiness } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
-import { recordAuditLog } from "@/lib/audit-sync";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { verifySameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -86,8 +86,9 @@ export async function POST(request: Request, { params }: Context) {
          logging=EXCLUDED.logging, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
       [guildId, JSON.stringify(preferences), JSON.stringify(notifications), JSON.stringify(logging), auth.session.user.id],
     );
+    const sync = await enqueueSyncJob({ guildId, resource: "settings", action: "extra.update", payload: { preferences, notifications, logging }, actorId: auth.session.user.id });
     await recordAuditLog({ guildId, actorId: auth.session.user.id, action: "settings.update", target: "extra" });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, syncStatus: sync.status });
   } catch {
     return NextResponse.json({ error: "Could not save settings." }, { status: 500 });
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
@@ -12,7 +13,7 @@ async function authorised(guildId:string){
  const result=await requireGuildAccess(guildId);
  if("response" in result)return {response:result.response};
  if(!result.access.canManageGuild&&!result.access.canManageBot)return {response:fail("You cannot manage custom commands.",403)};
- return {access:result.access};
+ return {access:result.access,userId:result.session.user.id};
 }
 async function getPlan(guildId:string){
  const db=getDb();
@@ -86,7 +87,9 @@ export async function POST(request:Request,{params}:Context){
   }else{
    await db.query("INSERT INTO custom_commands (guild_id,name,description,definition,enabled) VALUES ($1,$2,$3,$4::jsonb,$5)",[guildId,trigger,displayName||null,JSON.stringify(definition),definition.enabled]);
   }
-  return NextResponse.json({ok:true});
+  const sync=await enqueueSyncJob({guildId,resource:"custom_commands",action:id?"update":"create",payload:{id:id??undefined,trigger,enabled:definition.enabled},actorId:auth.userId});
+  await recordAuditLog({guildId,actorId:auth.userId,action:id?"custom_command.update":"custom_command.create",target:trigger});
+  return NextResponse.json({ok:true,syncStatus:sync.status});
  }catch(error){
   const message=error instanceof Error?error.message:"Could not save custom command.";
   if(message.includes("custom_commands_guild_id_name_key"))return fail("A command with that trigger already exists.");
@@ -101,6 +104,8 @@ export async function DELETE(request:Request,{params}:Context){
  try{
   const result=await getDb().query("DELETE FROM custom_commands WHERE guild_id=$1 AND id=$2 RETURNING id",[guildId,id]);
   if(!result.rowCount)return fail("Custom command not found.",404);
-  return NextResponse.json({ok:true});
+  const sync=await enqueueSyncJob({guildId,resource:"custom_commands",action:"delete",payload:{id},actorId:auth.userId});
+  await recordAuditLog({guildId,actorId:auth.userId,action:"custom_command.delete",target:String(id)});
+  return NextResponse.json({ok:true,syncStatus:sync.status});
  }catch(error){console.error("[Chryna Dashboard] Custom command delete failed:",error);return fail("Could not delete this command.",500);}
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { enqueueSyncJob, recordAuditLog } from "@/lib/audit-sync";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -15,7 +16,7 @@ async function authorise(guildId: string) {
   if (!result.access.canManageGuild && !result.access.canManageBot) {
     return { response: fail("You do not have permission to change server settings.", 403) };
   }
-  return { access: result.access };
+  return { access: result.access, userId: result.session.user.id };
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -46,7 +47,9 @@ export async function POST(request: Request, { params }: Context) {
     const db = getDb();
     await db.query("INSERT INTO guild_configs (guild_id) VALUES ($1) ON CONFLICT (guild_id) DO NOTHING", [guildId]);
     await db.query("UPDATE guild_configs SET prefix=$2,updated_at=NOW() WHERE guild_id=$1", [guildId, prefix]);
-    return NextResponse.json({ ok: true, prefix });
+    const sync = await enqueueSyncJob({ guildId, resource: "general_settings", action: "prefix.update", payload: { prefix }, actorId: auth.userId });
+    await recordAuditLog({ guildId, actorId: auth.userId, action: "settings.prefix.update", target: prefix });
+    return NextResponse.json({ ok: true, prefix, syncStatus: sync.status });
   } catch (error) {
     console.error("[Chryna Dashboard] General settings write failed:", error);
     return fail("Could not save the server prefix.", 500);
