@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -18,7 +19,7 @@ export async function GET(_request: Request, { params }: Context) {
   const authorization = await requireGuildAccess(guildId);
   if ("response" in authorization) return authorization.response;
 
-  const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  const token = getDiscordBotToken();
   if (!token) {
     return NextResponse.json({ error: "The Chryna bot token is not configured on the dashboard." }, { status: 503 });
   }

@@ -1,5 +1,6 @@
 import type { DiscordUser } from "@/lib/discord-auth";
 import { getDb } from "@/lib/db";
+import { getDiscordBotToken } from "@/lib/integration-config";
 
 type DiscordGuild = {
   id: string;
@@ -91,7 +92,7 @@ export async function resolveDashboardGuildAccess(
     return { status: "forbidden" };
   }
 
-  const botToken = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  const botToken = getDiscordBotToken();
   if (!botToken) {
     throw new Error("The Chryna bot token is not configured on the dashboard.");
   }

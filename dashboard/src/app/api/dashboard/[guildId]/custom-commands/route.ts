@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime="nodejs";
@@ -20,7 +21,7 @@ async function getPlan(guildId:string){
  return result.rows[0]?.plan==="premium"?"premium":"free";
 }
 async function validateResources(guildId:string,roleIds:string[],channelId:string){
- const token=process.env.DISCORD_BOT_TOKEN??process.env.DISCORD_TOKEN;
+ const token=getDiscordBotToken();
  if(!token)throw new Error("The Chryna bot token is not configured.");
  const headers={Authorization:"Bot "+token};
  const [rolesRes,channelsRes]=await Promise.all([

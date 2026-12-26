@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
 import { getSession, sessionNeedsRefresh } from "@/lib/discord-auth";
 import { resolveDashboardGuildAccess } from "@/lib/discord-permissions";
+import { isDiscordOAuthConfigured } from "@/lib/integration-config";
 
 export default async function DashboardPage({
   searchParams,
@@ -9,7 +10,9 @@ export default async function DashboardPage({
   searchParams: Promise<{ server?: string }>;
 }) {
   const session = await getSession();
-  if (!session) redirect("/api/auth/discord/login");
+  if (!session) {
+    redirect(isDiscordOAuthConfigured() ? "/api/auth/discord/login" : "/servers");
+  }
 
   const { server: serverId } = await searchParams;
   if (!serverId || !/^\d{17,20}$/.test(serverId)) redirect("/servers");

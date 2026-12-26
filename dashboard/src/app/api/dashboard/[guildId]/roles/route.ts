@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -15,7 +16,7 @@ async function authorise(guildId: string) {
   return { access: result.access };
 }
 async function resources(guildId: string, includeMembers = true) {
-  const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  const token = getDiscordBotToken();
   if (!token) throw new Error("The Chryna bot token is not configured.");
   const headers = { Authorization: "Bot " + token };
   const [rolesResponse, userResponse] = await Promise.all([
@@ -89,7 +90,8 @@ export async function POST(request:Request,{params}:Context) {
     const server=await resources(guildId,false);
     const selectedRoles=Object.values(automation).filter((id):id is string=>Boolean(id));
     if(selectedRoles.some(id=>!server.roleIds.has(id) || !server.roles.some(role=>role.id===id))) return fail("Choose roles below Chryna's highest role. Managed and higher roles cannot be assigned.");
-    const token=process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+    const token=getDiscordBotToken();
+    if(!token) return fail("The Chryna bot token is not configured.",503);
     const members=await Promise.all(managerIds.map(async id=>{
       const response=await fetch("https://discord.com/api/v10/guilds/"+guildId+"/members/"+id,{headers:{Authorization:"Bot "+token},cache:"no-store"});
       return response.ok;

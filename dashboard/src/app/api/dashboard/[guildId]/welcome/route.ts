@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -58,7 +59,7 @@ export async function POST(request: Request, { params }: Context) {
   if (channelId && !snowflake.test(channelId)) return error("Choose a valid text channel.");
 
   if (enabled) {
-    const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+    const token = getDiscordBotToken();
     if (!token) return error("The Chryna bot token is not configured on the dashboard.", 503);
     try {
       const response = await fetch(`https://discord.com/api/v10/guilds/${guildId}/channels`, {

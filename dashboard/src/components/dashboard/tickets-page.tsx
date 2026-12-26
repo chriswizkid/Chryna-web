@@ -237,6 +237,28 @@ export default function TicketsPage({ guildId }: { guildId: string }) {
       {typeDraft && (
         <section className="panel ticket-editor">
           <div className="panel-heading"><div><h3>{typeDraft.ticket_type_id ? "Edit ticket type" : "Add ticket type"}</h3><p>Configure the ticket button, staff access, requirements and up to 12 questions.</p></div><button className="icon-button" onClick={() => setTypeDraft(null)} aria-label="Close editor"><X size={18} /></button></div>
+          {!typeDraft.ticket_type_id && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-medium text-[var(--muted)]">Quick presets:</span>
+              {[
+                { key: "general-support", label: "General Support", desc: "Ask a question or get help from the staff team.", req: "" },
+                { key: "custom-role", label: "Custom Role", desc: "Request a custom server role.", req: "Requires 2+ active server boosts." },
+                { key: "host-giveaway", label: "Host Giveaway", desc: "Apply to host a community giveaway.", req: "List prize details and duration." },
+                { key: "giveaway-prize-claim", label: "Giveaway Prize Claim", desc: "Claim a prize from a completed giveaway.", req: "Provide winning message link or giveaway ID." },
+                { key: "content-creator", label: "Content Creator", desc: "Apply for the Content Creator role.", req: "400+ subscribers/followers, active uploads, include channel link." },
+                { key: "pro-player", label: "Pro Player", desc: "Apply for the Pro Player role.", req: "Diamond 1+ rank (or staff exception)." },
+              ].map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  onClick={() => setTypeDraft({ ...typeDraft, type_key: preset.key, label: preset.label, description: preset.desc, requirements: preset.req })}
+                  className="rounded-md border border-[var(--border)] bg-[var(--glass-subtle-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--foreground)] hover:border-indigo-500/40"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="ticket-form-grid">
             <label>Type name<input value={typeDraft.label} maxLength={80} onChange={(e) => setTypeDraft({ ...typeDraft, label: e.target.value, type_key: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 35) })} /></label>
             <label>Type key<input value={typeDraft.type_key} maxLength={35} onChange={(e) => setTypeDraft({ ...typeDraft, type_key: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 35) })} /></label>

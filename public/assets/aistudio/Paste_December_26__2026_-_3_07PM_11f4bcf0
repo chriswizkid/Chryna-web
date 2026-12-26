@@ -1,0 +1,1204 @@
+# CHRYNA — COMPLETE WEBSITE DEVELOPMENT MASTER PROMPT
+
+You are developing CHRYNA, a premium Discord bot management platform.
+
+Your responsibility is to build the COMPLETE WEBSITE, including its frontend, backend, database, authentication, authorization, dashboard, owner control panel, API infrastructure, and hosting integrations.
+
+IMPORTANT: You DO NOT have access to the Discord bot's source code. Do not assume you know its internal architecture, commands, database structure, or implementation.
+
+You are building the website independently. Create a complete, functional website with a properly structured integration layer that can communicate with the Discord bot when its API or integration service is connected.
+
+Do not build a fake demonstration website.
+
+Do not make buttons that do nothing.
+
+Do not use hardcoded fake statistics.
+
+Do not simulate successful Discord actions when no real integration exists.
+
+Build a production-quality application with a real backend and persistent database.
+
+---
+
+# 1. BRAND IDENTITY AND VISUAL DESIGN
+
+The website name is CHRYNA.
+
+Create a premium, modern, sophisticated interface with a distinctive visual identity.
+
+### Design philosophy
+
+The website should feel like a professionally designed SaaS platform, created by an experienced human designer.
+
+Use:
+- Liquid Glass design language.
+- Sophisticated glassmorphism.
+- Subtle transparency.
+- Realistic background blur.
+- Elegant gradients.
+- Carefully balanced shadows.
+- Soft borders.
+- Premium typography.
+- Smooth animations.
+- Fluid interactions.
+- Refined spacing.
+- Consistent iconography.
+- Beautiful transitions.
+
+### Important visual requirements
+
+Avoid the typical AI-generated website appearance.
+
+Do not:
+- Put glowing purple gradients everywhere.
+- Make every element a glass card.
+- Use excessive rounded rectangles.
+- Add unnecessary floating objects.
+- Overuse animations.
+- Use random decorative elements.
+- Make the interface unnecessarily crowded.
+- Use generic dashboard templates without customization.
+
+Make the interface feel natural, intentional, polished, and human-designed.
+
+Use a consistent design system throughout the entire application.
+
+Support dark mode initially, with a properly implemented light mode if appropriate.
+
+Make everything responsive across desktop, tablets, and mobile devices.
+
+---
+
+# 2. PUBLIC HOMEPAGE
+
+When someone visits the website, they must initially see the public homepage.
+
+Never automatically redirect every visitor to the dashboard.
+
+Create a complete landing page introducing Chryna.
+
+### Navigation bar
+
+Include:
+- Chryna logo.
+- Home.
+- Features.
+- Commands.
+- Documentation.
+- Support.
+- Login/Dashboard.
+
+### Authentication-aware navigation
+
+This behavior is mandatory.
+
+IF THE VISITOR IS NOT LOGGED IN:
+- Show a Login button in the upper-right corner.
+- Clicking Login initiates Discord OAuth2 authentication.
+- The central homepage CTA should also direct the visitor to login.
+
+IF THE VISITOR IS LOGGED IN:
+- Replace Login with Dashboard.
+- Clicking Dashboard opens their dashboard.
+- Display their Discord avatar where appropriate.
+
+Never display Dashboard as an accessible authenticated destination to logged-out visitors.
+
+### Hero section
+
+Create an elegant hero section containing:
+- A strong headline.
+- A concise description of Chryna.
+- Primary CTA.
+- Secondary CTA.
+- A custom visual representation of the platform.
+- Subtle animations.
+
+### Homepage sections
+
+Create complete sections for:
+
+1. Introduction to Chryna.
+2. Platform features.
+3. Moderation management.
+4. Ticket management.
+5. Automation.
+6. Server management.
+7. Custom commands.
+8. Analytics.
+9. Security and permissions.
+10. Frequently asked questions.
+11. Footer.
+
+Include useful links and proper navigation.
+
+Do not make the homepage unnecessarily long or repetitive.
+
+---
+
+# 3. AUTHENTICATION SYSTEM
+
+Use Discord OAuth2 authentication.
+
+Implement a proper authentication system.
+
+Users should be able to:
+- Log in with Discord.
+- Log out.
+- Maintain their session across refreshes.
+- View their Discord profile.
+- View their Discord username.
+- View their avatar.
+- View their Discord ID.
+- Access their authorized servers.
+
+Fetch the user's Discord guild information through the appropriate Discord API scopes.
+
+Implement:
+- Secure sessions.
+- Authentication middleware.
+- Protected routes.
+- Session expiration.
+- Logout handling.
+- Secure callback validation.
+- CSRF protection.
+- Proper error handling.
+
+Never expose OAuth client secrets or access tokens in frontend code.
+
+Authentication must be implemented server-side.
+
+---
+
+# 4. DASHBOARD ACCESS AND SERVER SELECTION
+
+After successful login, allow the user to access the dashboard.
+
+The dashboard should contain a server selector.
+
+Display:
+- Server icon.
+- Server name.
+- Server ID where useful.
+- User's permission level.
+- Whether Chryna is installed.
+- Whether the bot is accessible.
+- Whether required permissions are missing.
+
+Show separate states for:
+- Bot installed.
+- Bot not installed.
+- User lacks permission.
+- Bot missing permissions.
+- Integration unavailable.
+
+Do not pretend the bot is installed if it is not.
+
+### Server access rules
+
+Users must only manage servers they are authorized to manage.
+
+Support:
+- Server Administrators.
+- Manage Server permission.
+- Explicitly granted dashboard access.
+- Explicitly granted bot-management access.
+
+Allow manually selected exceptions.
+
+All permission checks must happen on the backend.
+
+Changing the selected server must load that server's own settings and information.
+
+Never mix data between different guilds.
+
+---
+
+# 5. DASHBOARD OVERVIEW
+
+Create a premium dashboard overview.
+
+Display:
+
+### Server information
+- Server name.
+- Server icon.
+- Member count.
+- Server ID.
+- Bot installation status.
+
+### Bot information
+- Online/offline status.
+- Last successful connection.
+- Uptime, when available.
+- Hosting status.
+- Synchronization status.
+
+### Statistics
+- Total commands.
+- Active tickets.
+- Open tickets.
+- Moderation activity.
+- Member growth.
+- Recent activity.
+
+### Additional sections
+- Recent moderation events.
+- Recent ticket activity.
+- System notifications.
+- Quick actions.
+- Integration health.
+- Recent configuration changes.
+
+All statistics must come from real data.
+
+If data is unavailable, display a clear unavailable or not-connected state.
+
+Never generate imaginary values.
+
+---
+
+# 6. COMPLETE SIDEBAR AND NAVIGATION
+
+Create a collapsible dashboard sidebar.
+
+Include these sections:
+
+1. Overview.
+2. Server Management.
+3. Commands.
+4. Moderation.
+5. AutoMod.
+6. Tickets.
+7. Welcome & Goodbye.
+8. Roles & Automation.
+9. Custom Commands.
+10. Webhooks.
+11. Staff Management.
+12. Announcements.
+13. Analytics.
+14. Backups.
+15. Settings.
+
+The sidebar should:
+- Have active navigation indicators.
+- Support collapsed mode.
+- Work on mobile.
+- Use consistent icons.
+- Preserve the selected server.
+- Respect permissions.
+- Hide inaccessible sections when appropriate.
+
+Every page must have a complete implementation.
+
+---
+
+# 7. SERVER MANAGEMENT
+
+Create a server management page.
+
+Display:
+- Server details.
+- Member count.
+- Server icon.
+- Available channels.
+- Available roles.
+- Bot permissions.
+- Integration status.
+
+Allow authorized administrators to:
+- Refresh server information.
+- View channel lists.
+- View roles.
+- Inspect permission requirements.
+- Check integration connectivity.
+- View configuration status.
+
+Use the Discord API where possible.
+
+If an integration is unavailable, provide a clear connection status instead of displaying fake data.
+
+---
+
+# 8. COMMAND MANAGEMENT PAGE
+
+Create a complete command management interface.
+
+This is a website-side configuration interface, not a replacement Discord bot.
+
+Display commands using structured data received from the bot integration.
+
+Each command should support:
+- Name.
+- Description.
+- Category.
+- Usage.
+- Required permissions.
+- Enabled status.
+- Restrictions.
+
+Allow authorized users to:
+- Search commands.
+- Filter by category.
+- Enable/disable commands.
+- Configure supported permissions.
+- View command descriptions.
+- Configure restrictions.
+
+Build the interface so additional commands can be registered through the integration API later.
+
+Do not invent a list of supposedly existing commands.
+
+---
+
+# 9. MODERATION DASHBOARD
+
+Create a complete moderation management interface.
+
+Include:
+
+### Moderation history
+- User.
+- Moderator.
+- Action.
+- Reason.
+- Timestamp.
+- Status.
+
+### Supported actions
+- Ban.
+- Unban.
+- Kick.
+- Timeout.
+- Remove timeout.
+- Warn.
+- Clear messages.
+- Purge.
+
+Allow authorized staff to perform supported actions through an integration API.
+
+Include:
+- User search.
+- Moderation history filters.
+- Date filters.
+- Moderator filters.
+- Action filters.
+- Confirmation dialogs.
+- Reason inputs.
+
+Every operation must be validated server-side.
+
+If the bot integration is unavailable, disable actual Discord action controls and clearly explain why.
+
+Never display an action as successful unless the integration confirms it.
+
+---
+
+# 10. AUTOMOD CONFIGURATION
+
+Create a complete AutoMod configuration interface.
+
+Include controls for:
+
+- Spam detection.
+- Duplicate messages.
+- Blocked words.
+- Blocked domains.
+- Discord invite filtering.
+- Excessive capital letters.
+- Excessive mentions.
+- Excessive emojis.
+- Message exemptions.
+- Role exemptions.
+- Channel exemptions.
+- Automatic message deletion.
+- Automatic timeouts.
+- Moderation logging.
+
+Each rule should have:
+- Enable/disable control.
+- Configuration options.
+- Thresholds where applicable.
+- Exemption settings.
+- Save functionality.
+
+Display:
+- Triggered rules.
+- Recent violations.
+- AutoMod activity.
+- Moderation history.
+
+Build a clean interface with individual rule panels.
+
+---
+
+# 11. TICKET MANAGEMENT
+
+Create a complete ticket management dashboard.
+
+Support the following predefined ticket categories:
+
+1. General Support.
+2. Custom Role (2+ boosts).
+3. Host Giveaway.
+4. Giveaway Prize Claim.
+5. Content Creator (400+ subscribers/followers, uploads, and channel).
+6. Pro Player (Diamond 1+ or permitted exceptions).
+
+Allow administrators to configure:
+- Ticket category names.
+- Descriptions.
+- Questions.
+- Staff access.
+- Ticket permissions.
+- Opening messages.
+- Closing messages.
+- Ticket panel appearance.
+- Channel categories.
+- Ticket naming.
+- Claiming permissions.
+
+### Ticket questions
+
+Allow a maximum of 12 questions per ticket type.
+
+Provide:
+- Question editor.
+- Question ordering.
+- Required/optional settings.
+- Supported input types.
+- Preview.
+
+### Ticket transcript settings
+
+Provide three transcript destination options:
+
+1. Select an existing Discord channel.
+2. Create one for me.
+3. None.
+
+Transcript generation must also have its own independent enable/disable option.
+
+When configured, the website should communicate the desired behavior to the bot integration.
+
+### Ticket dashboard
+
+Display:
+- Open tickets.
+- Closed tickets.
+- Claimed tickets.
+- Ticket creator.
+- Assigned staff.
+- Ticket category.
+- Creation date.
+- Closing date.
+
+Allow authorized staff to:
+- View ticket information.
+- Search tickets.
+- Filter tickets.
+- View transcripts when available.
+- Manage supported ticket operations.
+
+All ticket data must be retrieved from the actual integration or backend records.
+
+---
+
+# 12. WELCOME AND GOODBYE CONFIGURATION
+
+Create a complete welcome and goodbye editor.
+
+Allow administrators to:
+- Enable/disable welcome messages.
+- Enable/disable goodbye messages.
+- Select destination channels.
+- Customize messages.
+- Configure embeds.
+- Select embed colors.
+- Configure images.
+- Add supported variables.
+
+Support:
+- {user}
+- {username}
+- {server}
+- {member.count}
+
+Provide:
+- Live preview.
+- Save button.
+- Reset option.
+- Validation.
+- Preview of supported embed formatting.
+
+Save settings to the database and synchronize them through the bot integration when available.
+
+---
+
+# 13. ROLE MANAGEMENT
+
+Create a role management page.
+
+### Automatic roles
+
+Support:
+- Join role.
+- First booster role.
+- Second booster role.
+
+All role selections must default to None.
+
+Fetch actual server roles when connected to Discord.
+
+Do not allow roles above the bot's manageable role hierarchy.
+
+### Delegated role managers
+
+Support manually selected role managers.
+
+Limits:
+- Normal: maximum 6.
+- Premium: maximum 12.
+
+Allow authorized administrators to:
+- Add role managers.
+- Remove role managers.
+- View assigned role managers.
+- Configure supported permissions.
+
+Keep premium limits configurable from the backend.
+
+---
+
+# 14. CUSTOM COMMAND BUILDER
+
+Create a complete custom command builder.
+
+Allow users to:
+- Create commands.
+- Edit commands.
+- Delete commands.
+- Enable/disable commands.
+- Configure triggers.
+- Configure responses.
+- Set case sensitivity.
+- Add variables.
+- Configure cooldowns.
+- Set permissions.
+- Restrict commands to roles.
+- Configure supported role actions.
+- Organize commands into groups.
+
+### Limits
+
+Normal:
+- Maximum 25 custom commands.
+
+Premium:
+- Maximum 100 custom commands.
+
+Maximum response length:
+- 10,000 characters.
+
+Approximate storage limit:
+- 1/4 MB per command configuration where applicable.
+
+Provide:
+- Live preview.
+- Validation.
+- Search.
+- Filtering.
+- Save confirmation.
+- Error messages.
+
+Never permit custom commands to bypass authorization.
+
+---
+
+# 15. WEBHOOK MANAGEMENT
+
+Create a complete webhook management interface.
+
+Allow administrators to:
+- Create supported webhook configurations.
+- Edit configurations.
+- Delete configurations.
+- Enable/disable webhook events.
+- Select destination channels.
+- Configure notification types.
+- Test supported integrations.
+- View delivery history.
+- View errors.
+
+Protect webhook credentials.
+
+Never expose private webhook URLs or secrets unnecessarily.
+
+---
+
+# 16. STAFF MANAGEMENT
+
+Create a staff management page.
+
+Display:
+- Staff members.
+- Discord avatars.
+- Assigned roles.
+- Access levels.
+- Granted permissions.
+- Status.
+
+Allow authorized administrators to:
+- Grant dashboard access.
+- Revoke dashboard access.
+- Configure delegated permissions.
+- View staff access history.
+
+Separate website access from Discord permissions.
+
+Having access to the dashboard must not automatically grant Discord moderation permissions.
+
+---
+
+# 17. ANNOUNCEMENT MANAGEMENT
+
+Create an announcement editor.
+
+Allow administrators to:
+- Write announcements.
+- Create embeds.
+- Select channels.
+- Preview announcements.
+- Schedule announcements.
+- Send announcements.
+- Edit drafts.
+- View delivery status.
+
+Scheduled announcements must use a real backend scheduling mechanism.
+
+Do not rely on the browser remaining open.
+
+---
+
+# 18. ANALYTICS
+
+Create a complete analytics interface.
+
+Include:
+- Member growth.
+- Join activity.
+- Leave activity.
+- Command usage.
+- Moderation activity.
+- Ticket activity.
+- Staff activity.
+- AutoMod activity.
+
+Provide:
+- Interactive charts.
+- Date filters.
+- Custom date ranges.
+- Weekly summaries.
+- Monthly summaries.
+- Comparison periods where sufficient data exists.
+
+Use real recorded data.
+
+Clearly identify missing or unavailable historical information.
+
+---
+
+# 19. BACKUP MANAGEMENT
+
+Create a backup management page.
+
+Support:
+- Create backup.
+- Download backup.
+- View backup history.
+- Restore backup.
+- View backup date.
+- View backup status.
+- Delete backup.
+
+Backups should include supported server configuration data.
+
+Do not include active ticket conversations or private transcript contents in configuration backups.
+
+Implement validation before restoration.
+
+Require confirmation before destructive operations.
+
+---
+
+# 20. SETTINGS PAGE
+
+Create a comprehensive settings section.
+
+Include:
+
+### General
+- Server preferences.
+- Dashboard preferences.
+- Default configurations.
+
+### Notifications
+- Dashboard notifications.
+- Supported notification preferences.
+
+### Permissions
+- Dashboard permissions.
+- Delegated access.
+- Staff access.
+
+### Logging
+- Supported event logging.
+- Log destination configuration.
+
+### Premium
+- Subscription information.
+- Feature limits.
+- Premium feature availability.
+
+### Integration
+- Discord connection.
+- Bot connection.
+- API connection.
+- Synchronization status.
+
+All settings must persist in the database.
+
+---
+
+# 21. THREE-OWNER ADMINISTRATION SYSTEM
+
+This is a critical requirement.
+
+CHRYNA must support exactly THREE full owner accounts.
+
+All three owners have identical full owner privileges.
+
+Owner IDs must be stored securely server-side.
+
+Never expose owner IDs through frontend JavaScript, public endpoints, or client-side configuration.
+
+Only owners can:
+
+- Add owners.
+- Remove owners.
+- Manage owner settings.
+- Register bots.
+- Remove registered bots.
+- Change bot visibility.
+- Manage website administrators.
+- Grant high-level access.
+- Revoke high-level access.
+- Manage hosting access.
+- Control bot instances.
+
+### Owner panel
+
+Create a separate owner-only interface.
+
+Include:
+
+1. Owner overview.
+2. Registered bots.
+3. Bot visibility.
+4. Website administrators.
+5. User access management.
+6. Bot management permissions.
+7. Hosting management.
+8. System logs.
+9. Error logs.
+10. Report logs.
+11. System health.
+12. Platform settings.
+
+### Website administrators
+
+Support:
+- Original bot owner.
+- Selected website administrators.
+- Server Administrators with full website/bot administration access.
+- Manage Server users unless manually excluded or otherwise restricted.
+
+Owners must be able to configure exceptions.
+
+Bot management permissions may be granted independently of Manage Server.
+
+Never trust a frontend role or user-submitted owner ID.
+
+Every owner-level action must be validated server-side.
+
+---
+
+# 22. BOT MANAGEMENT INTERFACE
+
+Create a dedicated bot management page inside the owner panel.
+
+Support:
+
+- Start.
+- Stop.
+- Restart.
+- Online/offline status.
+- Hosting status.
+- Runtime logs.
+- Error logs.
+- Report logs.
+- Last restart.
+- Deployment information.
+- Connection information.
+
+The website must use a proper hosting provider integration.
+
+Do not implement fake controls.
+
+If the hosting API is unavailable, show the integration as disconnected and provide an appropriate setup interface.
+
+### Modcloud/ModVC integration
+
+API base:
+
+https://api.modvc.org/api/v1
+
+Use secure environment variables for authentication.
+
+Support the hosting API's actual available operations.
+
+Never assume an endpoint exists without verifying its documentation or response.
+
+Separate:
+- Hosting application status.
+- Discord bot connection status.
+
+A hosting application can be running while the Discord bot is disconnected.
+
+Display these statuses separately.
+
+---
+
+# 23. INTEGRATION ARCHITECTURE — NO BOT SOURCE CODE AVAILABLE
+
+Since the Discord bot source code is not available to you, build a clean integration architecture.
+
+Do not pretend that the website can directly control internal bot features without an API.
+
+Create a dedicated integration layer containing:
+
+- Discord API integration.
+- Bot connection status service.
+- Configuration synchronization service.
+- Ticket integration interface.
+- Moderation integration interface.
+- AutoMod integration interface.
+- Custom command integration interface.
+- Welcome/goodbye integration interface.
+- Role management interface.
+- Analytics data interface.
+- Hosting integration.
+
+### API design
+
+Create versioned API routes.
+
+Use a consistent response structure.
+
+Include:
+- Authentication.
+- Authorization.
+- Request validation.
+- Error handling.
+- Rate limiting.
+- Audit logging.
+
+Use clear integration contracts for every bot-related feature.
+
+The website should be capable of saving configuration to its database even when the bot is offline.
+
+When the integration becomes available, support reliable synchronization.
+
+Implement:
+- Pending changes.
+- Successful synchronization.
+- Failed synchronization.
+- Retry mechanisms.
+- Last synchronized timestamp.
+- Conflict handling.
+
+Never silently discard configuration changes.
+
+Clearly label features as:
+- Connected.
+- Disconnected.
+- Pending synchronization.
+- Synchronization failed.
+- Not configured.
+
+Design the integration so that the bot can be connected later without rebuilding the website.
+
+---
+
+# 24. DATABASE AND BACKEND
+
+Use the existing project's backend architecture wherever possible.
+
+The current Chryna website project uses:
+
+- Next.js.
+- React.
+- Better Auth.
+- Drizzle ORM.
+- Neon PostgreSQL.
+- Cloudflare deployment infrastructure.
+
+Preserve the existing architecture unless there is a strong technical reason to change it.
+
+Do not introduce an unnecessary second authentication system or disconnected database.
+
+Create appropriate database structures for:
+
+- Users.
+- Sessions.
+- Discord accounts.
+- Servers.
+- Server settings.
+- Server permissions.
+- Owner accounts.
+- Website administrators.
+- Bot registrations.
+- Bot management access.
+- Hosting access.
+- Custom commands.
+- Tickets.
+- Ticket questions.
+- Ticket transcripts metadata.
+- Moderation records.
+- AutoMod settings.
+- Webhooks.
+- Staff access.
+- Announcements.
+- Analytics.
+- Backups.
+- Integration status.
+- Synchronization jobs.
+- Audit logs.
+
+Use:
+- Proper relations.
+- Indexes.
+- Database migrations.
+- Validation.
+- Secure access patterns.
+- Guild-level data isolation.
+
+Do not store sensitive credentials in publicly accessible tables.
+
+---
+
+# 25. NOTIFICATIONS AND USER FEEDBACK
+
+Implement a consistent notification system.
+
+Include:
+- Success notifications.
+- Error notifications.
+- Warning notifications.
+- Information notifications.
+- Loading indicators.
+- Confirmation dialogs.
+- Form validation.
+- Empty states.
+- Skeleton loaders.
+
+Examples:
+
+When saving settings:
+- Show saving state.
+- Wait for backend confirmation.
+- Display success only after successful persistence.
+- Display a useful error if saving fails.
+
+When synchronizing:
+- Show synchronization status.
+- Display errors.
+- Allow retry where appropriate.
+
+Never tell users an operation succeeded before receiving confirmation.
+
+---
+
+# 26. SECURITY
+
+Security is mandatory.
+
+Implement:
+
+- Server-side authorization.
+- Discord OAuth2 security.
+- Secure sessions.
+- CSRF protection.
+- Rate limiting.
+- Input validation.
+- API authorization.
+- Owner-level access protection.
+- Guild isolation.
+- Secure secret management.
+- Audit logs.
+- Database access protection.
+- Safe error messages.
+
+Never expose:
+- Discord bot tokens.
+- OAuth client secrets.
+- Hosting API tokens.
+- Database connection strings.
+- Owner IDs.
+- Private webhook credentials.
+
+Never trust frontend permission checks.
+
+Every sensitive operation must be validated on the backend.
+
+---
+
+# 27. RESPONSIVE DESIGN AND ACCESSIBILITY
+
+The entire website must work properly on:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+Implement:
+- Responsive navigation.
+- Mobile sidebar.
+- Adaptive tables.
+- Mobile-friendly forms.
+- Touch-friendly controls.
+- Keyboard navigation.
+- Proper focus states.
+- Accessible contrast.
+- Semantic HTML.
+
+Do not simply shrink the desktop dashboard on mobile.
+
+Create appropriate mobile layouts.
+
+---
+
+# 28. PROJECT DEVELOPMENT RULES
+
+Before modifying any code:
+
+1. Inspect the complete existing website repository.
+2. Understand the existing Next.js structure.
+3. Inspect existing authentication.
+4. Inspect existing database schemas.
+5. Inspect existing API routes.
+6. Inspect existing UI components.
+7. Inspect deployment configuration.
+8. Identify existing working features.
+9. Create an implementation plan.
+
+IMPORTANT:
+
+- Preserve working code.
+- Do not delete existing features.
+- Do not replace working authentication.
+- Do not create duplicate database connections.
+- Do not create duplicate API routes.
+- Do not expose environment variables.
+- Do not break Cloudflare deployment.
+- Do not make unrelated changes.
+- Do not overwrite important configuration files unnecessarily.
+
+Make changes incrementally.
+
+Use reusable components.
+
+Keep frontend and backend logic properly separated.
+
+---
+
+# 29. TESTING REQUIREMENTS
+
+Test every implemented section.
+
+Verify:
+
+- Homepage loads.
+- Navigation works.
+- Login works.
+- Logout works.
+- Authentication persists.
+- Login/Dashboard button switches correctly.
+- Server selection works.
+- Server isolation works.
+- Permissions work.
+- Owner protection works.
+- Dashboard loads correctly.
+- Settings persist.
+- Forms validate.
+- Custom commands save.
+- Ticket configurations save.
+- Moderation interfaces work.
+- AutoMod configurations save.
+- Staff permissions work.
+- Announcements persist.
+- Analytics load.
+- Backups work.
+- Hosting integrations handle errors.
+- Synchronization status works.
+- Mobile layouts work.
+- No broken routes.
+- No console errors.
+- No build errors.
+
+Test both connected and disconnected integration states.
+
+Never mark an integration as functional if it has not been tested against a real service.
+
+---
+
+# 30. FINAL EXPECTATION
+
+The finished CHRYNA website must contain:
+
+1. A complete public homepage.
+2. Discord OAuth login.
+3. Authentication-aware navigation.
+4. A complete server dashboard.
+5. Server management.
+6. Command management.
+7. Moderation dashboard.
+8. AutoMod configuration.
+9. Ticket management.
+10. Welcome and goodbye configuration.
+11. Role management.
+12. Custom command builder.
+13. Webhook management.
+14. Staff management.
+15. Announcements.
+16. Analytics.
+17. Backup management.
+18. Settings.
+19. Three-owner administration panel.
+20. Website administrator management.
+21. Bot hosting controls.
+22. Integration infrastructure.
+23. Database persistence.
+24. Proper security.
+25. Responsive design.
+
+The website must be a real application, not a collection of attractive screenshots.
+
+Prioritize working functionality, maintainability, security, and a consistent user experience.
+
+Build the website as a complete product while keeping the Discord bot integration modular and ready for connection.
+
+If something requires the unavailable bot source code or an undocumented API, implement the website-side interface and clearly identify the missing integration requirement. Never fabricate successful functionality.
+
+**CHRYNA should look premium, feel effortless, and work like a professionally engineered SaaS platform.**

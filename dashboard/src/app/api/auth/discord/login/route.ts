@@ -1,19 +1,23 @@
 
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+import { isDiscordOAuthConfigured } from "@/lib/integration-config";
 
 export const runtime = "nodejs";
 
 export async function GET() {
-  const clientId = process.env.DISCORD_CLIENT_ID;
-  const redirectUri = process.env.DISCORD_REDIRECT_URI;
-
-  if (!clientId || !redirectUri) {
+  if (!isDiscordOAuthConfigured()) {
     return NextResponse.json(
-      { error: "Discord OAuth configuration is missing." },
-      { status: 500 }
+      {
+        error:
+          "Discord OAuth is not configured yet. Provide DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI, and SESSION_SECRET to enable Discord sign-in.",
+      },
+      { status: 503 }
     );
   }
+
+  const clientId = process.env.DISCORD_CLIENT_ID!.trim();
+  const redirectUri = process.env.DISCORD_REDIRECT_URI!.trim();
 
   const state = randomBytes(32).toString("hex");
 

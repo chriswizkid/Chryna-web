@@ -4,19 +4,38 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, MessageSquare, RefreshCw, Save } from "lucide-react";
 
 type Channel = { id: string; name: string; type: number };
-type MessageSettings = { enabled: boolean; channelId: string; message: string };
+type MessageSettings = {
+  enabled: boolean;
+  channelId: string;
+  message: string;
+  embedColor?: string;
+  imageUrl?: string;
+};
 type Config = { welcome: MessageSettings; goodbye: MessageSettings };
 
 const defaults: Config = {
-  welcome: { enabled: false, channelId: "", message: "Welcome {user} to **{server}**! You are member #{numberofmembers}." },
-  goodbye: { enabled: false, channelId: "", message: "Goodbye **{username}**. We'll miss you!" },
+  welcome: {
+    enabled: false,
+    channelId: "",
+    message: "Welcome {user} to **{server}**! You are member #{member.count}.",
+    embedColor: "#6366f1",
+    imageUrl: "",
+  },
+  goodbye: {
+    enabled: false,
+    channelId: "",
+    message: "Goodbye **{username}**. We'll miss you!",
+    embedColor: "#64748b",
+    imageUrl: "",
+  },
 };
 const variables = [
   ["{user}", "Mention the member"],
   ["{username}", "Username"],
   ["{userid}", "Discord user ID"],
   ["{server}", "Server name"],
-  ["{numberofmembers}", "Member count"],
+  ["{member.count}", "Member count"],
+  ["{numberofmembers}", "Member count (legacy alias)"],
   ["{servericon}", "Server icon URL"],
   ["{useravatar}", "Member avatar URL"],
   ["{inviter}", "Inviter mention, if known"],
@@ -28,6 +47,7 @@ function preview(template: string) {
     .replaceAll("{username}", "NewMember")
     .replaceAll("{userid}", "123456789012345678")
     .replaceAll("{server}", "Your Server")
+    .replaceAll("{member.count}", "128")
     .replaceAll("{numberofmembers}", "128")
     .replaceAll("{servericon}", "https://example.com/server-icon.png")
     .replaceAll("{useravatar}", "https://example.com/member-avatar.png")
@@ -72,6 +92,11 @@ export default function WelcomePage({ guildId }: { guildId: string }) {
     setNotice("");
   }
 
+  function resetSection(type: "welcome" | "goodbye") {
+    setConfig((current) => ({ ...current, [type]: { ...defaults[type] } }));
+    setNotice("Reset to defaults (save to apply).");
+  }
+
   async function save(type: "welcome" | "goodbye") {
     setSaving(type); setError(""); setNotice("");
     try {
@@ -114,14 +139,27 @@ export default function WelcomePage({ guildId }: { guildId: string }) {
             <label className="ticket-check"><input type="checkbox" checked={settings.enabled} onChange={(event) => update(type, { enabled: event.target.checked })} /> Enable {type} messages</label>
             <div className="ticket-form-grid">
               <label>Send in<select value={settings.channelId} onChange={(event) => update(type, { channelId: event.target.value })}><option value="">Select a text channel</option>{channels.map((channel) => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
-              <div className="welcome-variable-help"><strong>Available placeholders</strong><p>{variables.map(([token]) => token).join(" · ")}</p></div>
+              <label>Embed accent color (optional)<input type="color" value={settings.embedColor || "#6366f1"} onChange={(event) => update(type, { embedColor: event.target.value })} /></label>
+              <label className="ticket-form-wide">Embed image URL (optional)<input type="url" value={settings.imageUrl || ""} onChange={(event) => update(type, { imageUrl: event.target.value })} placeholder="https://..." /></label>
+              <div className="welcome-variable-help ticket-form-wide"><strong>Available placeholders</strong><p>{variables.map(([token]) => token).join(" · ")}</p></div>
               <label className="ticket-form-wide">Message<textarea rows={5} maxLength={2000} value={settings.message} onChange={(event) => update(type, { message: event.target.value })} /></label>
             </div>
-            <div className="welcome-preview">
+            <div className="welcome-preview" style={{ borderColor: settings.embedColor || undefined }}>
               <div><strong>Preview</strong><small>Example member values</small></div>
               <p>{preview(settings.message) || "Your message preview will appear here."}</p>
+              {settings.imageUrl && (
+                <img
+                  src={settings.imageUrl}
+                  alt="Message preview"
+                  className="mt-2 max-h-40 rounded-lg object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              )}
             </div>
-            <div className="ticket-editor-actions"><button className="primary-button" disabled={saving !== null} onClick={() => void save(type)}><Save size={15} /> {saving === type ? "Saving…" : "Save settings"}</button></div>
+            <div className="ticket-editor-actions">
+              <button type="button" className="subtle-button" onClick={() => resetSection(type)}>Reset</button>
+              <button className="primary-button" disabled={saving !== null} onClick={() => void save(type)}><Save size={15} /> {saving === type ? "Saving…" : "Save settings"}</button>
+            </div>
           </section>
         );
       })}

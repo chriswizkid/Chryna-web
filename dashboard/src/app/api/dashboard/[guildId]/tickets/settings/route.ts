@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -48,7 +49,7 @@ function fail(message: string, status = 400) {
 }
 
 async function loadGuildResources(guildId: string) {
-  const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  const token = getDiscordBotToken();
   if (!token) throw new Error("Discord bot token is not configured.");
   const headers = { Authorization: `Bot ${token}` };
   const [channelsResponse, rolesResponse] = await Promise.all([

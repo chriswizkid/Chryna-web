@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, isDatabaseMocked } from "@/lib/db";
+import { getDiscordBotToken } from "@/lib/integration-config";
 import { requireGuildAccess } from "@/lib/require-guild-access";
 
 export const runtime = "nodejs";
@@ -29,7 +30,7 @@ export async function GET(_request: Request, { params }: Context) {
     return fail("You do not have permission to view server diagnostics.", 403);
   }
 
-  const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  const token = getDiscordBotToken();
   if (!token) return fail("The Chryna bot token is not configured on the dashboard.", 503);
 
   try {
@@ -68,8 +69,11 @@ export async function GET(_request: Request, { params }: Context) {
     const highestRole = Math.max(0, ...rolePositions);
     const topManagedRole = roles.filter((role) => member.roles.includes(role.id)).sort((a, b) => b.position - a.position)[0] ?? null;
 
+    const databaseMode = isDatabaseMocked() ? "mock" : "postgres";
     let database = false;
-    try { await getDb().query("SELECT 1"); database = true; } catch { database = false; }
+    if (!isDatabaseMocked()) {
+      try { await getDb().query("SELECT 1"); database = true; } catch { database = false; }
+    }
     const passed = results.filter((item) => item.ok).length;
 
     return NextResponse.json({
@@ -80,6 +84,7 @@ export async function GET(_request: Request, { params }: Context) {
       roles: roles.length,
       highestRole: topManagedRole ? { name: topManagedRole.name, position: highestRole } : null,
       database,
+      databaseMode,
       checks: results,
       summary: { passed, total: results.length },
     }, { headers: { "Cache-Control": "no-store" } });

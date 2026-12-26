@@ -7,6 +7,7 @@ import {
   sessionNeedsRefresh,
   SESSION_COOKIE,
 } from "@/lib/discord-auth";
+import { getDiscordBotToken } from "@/lib/integration-config";
 
 export const runtime = "nodejs";
 
@@ -43,12 +44,12 @@ export async function GET() {
     }
   }
 
-  const botToken = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
+  const botToken = getDiscordBotToken();
 
   if (!botToken) {
     return NextResponse.json(
       { error: "The Chryna bot token is not configured." },
-      { status: 500 }
+      { status: 503 }
     );
   }
 

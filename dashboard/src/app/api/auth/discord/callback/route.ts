@@ -5,6 +5,7 @@ import {
   SESSION_COOKIE,
   type DiscordUser,
 } from "@/lib/discord-auth";
+import { isDiscordOAuthConfigured } from "@/lib/integration-config";
 
 export const runtime = "nodejs";
 
@@ -20,16 +21,16 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const clientId = process.env.DISCORD_CLIENT_ID;
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
-  const redirectUri = process.env.DISCORD_REDIRECT_URI;
-
-  if (!clientId || !clientSecret || !redirectUri) {
+  if (!isDiscordOAuthConfigured()) {
     return NextResponse.json(
       { error: "Discord OAuth configuration is incomplete." },
-      { status: 500 }
+      { status: 503 }
     );
   }
+
+  const clientId = process.env.DISCORD_CLIENT_ID!.trim();
+  const clientSecret = process.env.DISCORD_CLIENT_SECRET!.trim();
+  const redirectUri = process.env.DISCORD_REDIRECT_URI!.trim();
 
   try {
     const tokenResponse = await fetch(

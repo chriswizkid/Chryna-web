@@ -2,14 +2,15 @@
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { EncryptJWT, jwtDecrypt } from "jose";
+import { isConfiguredValue } from "@/lib/integration-config";
 
 export const SESSION_COOKIE = "chryna_session";
 
 function getKey() {
   const secret = process.env.SESSION_SECRET;
-  if (!secret) throw new Error("SESSION_SECRET is missing.");
+  if (!isConfiguredValue(secret)) throw new Error("SESSION_SECRET is missing.");
 
-  return createHash("sha256").update(secret).digest();
+  return createHash("sha256").update(secret!.trim()).digest();
 }
 
 export type DiscordUser = {
@@ -37,7 +38,7 @@ export async function refreshDiscordSession(
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
 
-  if (!clientId || !clientSecret) {
+  if (!isConfiguredValue(clientId) || !isConfiguredValue(clientSecret)) {
     throw new Error("Discord OAuth configuration is incomplete.");
   }
 
@@ -45,8 +46,8 @@ export async function refreshDiscordSession(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
+      client_id: clientId!.trim(),
+      client_secret: clientSecret!.trim(),
       grant_type: "refresh_token",
       refresh_token: session.refreshToken,
     }),

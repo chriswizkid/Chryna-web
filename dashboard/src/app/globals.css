@@ -1,21 +1,40 @@
 
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #09090e;
-  --foreground: #f4f3fa;
-  --muted: #858494;
-  --panel: #111119;
-  --border: rgba(255, 255, 255, 0.075);
-  --purple: #9b82f5;
-  --purple-bright: #ad96ff;
+  --background: #f8f8fb;
+  --foreground: #111218;
+  --muted: #5a5d6e;
+  --panel: rgba(255, 255, 255, 0.82);
+  --border: rgba(15, 23, 42, 0.1);
+  --purple: #4f46e5;
+  --purple-bright: #4338ca;
+  --glass-surface: rgba(255, 255, 255, 0.72);
+  --glass-surface-strong: rgba(255, 255, 255, 0.9);
+  --glass-stroke: rgba(15, 23, 42, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+}
+
+.dark {
+  --background: #09090d;
+  --foreground: #f4f3f8;
+  --muted: #8b8d9f;
+  --panel: rgba(18, 19, 26, 0.74);
+  --border: rgba(255, 255, 255, 0.085);
+  --purple: #818cf8;
+  --purple-bright: #a5b4fc;
+  --glass-surface: rgba(19, 20, 28, 0.68);
+  --glass-surface-strong: rgba(22, 24, 34, 0.84);
+  --glass-stroke: rgba(255, 255, 255, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans-display);
+  --font-mono: var(--font-mono-data);
 }
 
 * {
@@ -31,7 +50,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans-display), system-ui, -apple-system, sans-serif;
 }
 
 button,
@@ -1608,32 +1627,68 @@ input:focus-visible {
 }
 
 
-/* Chryna Liquid Glass layer */
+/* Chryna Liquid Glass theme-aware surface layer */
 :root {
-  --glass-surface: rgba(22, 20, 34, 0.62);
-  --glass-surface-strong: rgba(25, 23, 39, 0.78);
-  --glass-stroke: rgba(206, 190, 255, 0.13);
-  --glass-highlight: rgba(255, 255, 255, 0.055);
+  --glass-bg-canvas:
+    radial-gradient(ellipse at 18% 0%, rgba(79, 70, 229, 0.045), transparent 36%),
+    radial-gradient(ellipse at 85% 15%, rgba(56, 189, 248, 0.035), transparent 34%),
+    #f5f6fa;
+  --glass-panel-bg: rgba(255, 255, 255, 0.78);
+  --glass-panel-hover: rgba(255, 255, 255, 0.92);
+  --glass-chrome-bg: rgba(255, 255, 255, 0.82);
+  --glass-banner-bg: linear-gradient(120deg, rgba(255, 255, 255, 0.92), rgba(241, 243, 252, 0.86));
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 28px rgba(15, 23, 42, 0.05);
+  --glass-input-bg: rgba(255, 255, 255, 0.88);
+  --glass-input-border: rgba(15, 23, 42, 0.14);
+  --glass-subtle-bg: rgba(15, 23, 42, 0.03);
+  --glass-active-bg: rgba(79, 70, 229, 0.1);
+  --glass-accent-text: #4338ca;
+  --glass-accent-border: rgba(79, 70, 229, 0.25);
+  --glass-good-text: #047857;
+  --glass-good-bg: rgba(16, 185, 129, 0.12);
+  --glass-warn-text: #b45309;
+  --glass-warn-bg: rgba(245, 158, 11, 0.12);
+  --glass-bad-text: #be123c;
+  --glass-bad-bg: rgba(244, 63, 94, 0.11);
 }
 
-.dashboard-root {
-  background:
-    radial-gradient(ellipse at 12% 4%, rgba(112, 83, 202, 0.15), transparent 34%),
-    radial-gradient(ellipse at 88% 18%, rgba(62, 108, 190, 0.11), transparent 31%),
-    radial-gradient(ellipse at 60% 100%, rgba(112, 73, 180, 0.08), transparent 38%),
-    #09090e;
+.dark {
+  --glass-bg-canvas:
+    radial-gradient(ellipse at 14% 2%, rgba(99, 102, 241, 0.085), transparent 36%),
+    radial-gradient(ellipse at 86% 18%, rgba(56, 189, 248, 0.04), transparent 32%),
+    #09090d;
+  --glass-panel-bg: rgba(18, 19, 26, 0.72);
+  --glass-panel-hover: rgba(22, 24, 33, 0.84);
+  --glass-chrome-bg: rgba(12, 13, 19, 0.78);
+  --glass-banner-bg: linear-gradient(120deg, rgba(24, 25, 36, 0.88), rgba(14, 15, 22, 0.78));
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 36px rgba(0, 0, 0, 0.28);
+  --glass-input-bg: rgba(9, 10, 16, 0.65);
+  --glass-input-border: rgba(255, 255, 255, 0.12);
+  --glass-subtle-bg: rgba(255, 255, 255, 0.03);
+  --glass-active-bg: rgba(129, 140, 248, 0.14);
+  --glass-accent-text: #a5b4fc;
+  --glass-accent-border: rgba(129, 140, 248, 0.28);
+  --glass-good-text: #6ee7b7;
+  --glass-good-bg: rgba(16, 185, 129, 0.12);
+  --glass-warn-text: #fcd34d;
+  --glass-warn-bg: rgba(245, 158, 11, 0.12);
+  --glass-bad-text: #fda4af;
+  --glass-bad-bg: rgba(244, 63, 94, 0.12);
+}
+
+.dashboard-root,
+.servers-page {
+  background: var(--glass-bg-canvas);
+  color: var(--foreground);
 }
 
 .dashboard-sidebar,
-.dashboard-topbar {
-  background: rgba(14, 13, 23, 0.68);
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
-  backdrop-filter: blur(26px) saturate(145%);
-  border-color: var(--glass-stroke);
-}
-
-.dashboard-sidebar {
-  box-shadow: 12px 0 50px rgba(0, 0, 0, 0.13);
+.dashboard-topbar,
+.servers-header {
+  background: var(--glass-chrome-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border-color: var(--border);
 }
 
 .dashboard-topbar {
@@ -1648,32 +1703,25 @@ input:focus-visible {
 .server-card,
 .ticket-panel-card,
 .ticket-history-panel {
-  background: linear-gradient(145deg, rgba(31, 28, 48, 0.72), rgba(17, 16, 27, 0.66));
-  border: 1px solid var(--glass-stroke);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 18px 55px rgba(0, 0, 0, 0.16);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  backdrop-filter: blur(22px) saturate(135%);
-  transition: border-color 220ms ease, background 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+  background: var(--glass-panel-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  color: var(--foreground);
+  transition: border-color 180ms ease, background 180ms ease;
 }
 
 .metric-card:hover,
 .server-card:hover,
 .ticket-panel-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(177, 153, 255, 0.27);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.075),
-    0 22px 60px rgba(0, 0, 0, 0.23),
-    0 0 28px rgba(129, 97, 218, 0.08);
+  background: var(--glass-panel-hover);
+  border-color: var(--glass-accent-border);
 }
 
 .welcome-banner {
-  background:
-    radial-gradient(ellipse at 78% 10%, rgba(135, 103, 230, 0.19), transparent 43%),
-    linear-gradient(115deg, rgba(37, 31, 59, 0.88), rgba(20, 19, 33, 0.72));
-  border-color: rgba(177, 153, 255, 0.2);
+  background: var(--glass-banner-bg);
+  border-color: var(--border);
 }
 
 .server-selector,
@@ -1681,15 +1729,23 @@ input:focus-visible {
 .search-box,
 .heading-status,
 .icon-button,
-.subtle-button {
+.subtle-button,
+.servers-search,
+.servers-refresh {
   background-color: var(--glass-surface);
-  border-color: var(--glass-stroke);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  border-color: var(--border);
+  color: var(--foreground);
 }
 
 .server-dropdown {
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42);
+  background: var(--glass-surface-strong);
+  box-shadow: var(--glass-shadow);
+}
+
+.server-dropdown button {
+  background: var(--glass-subtle-bg);
+  color: var(--foreground);
+  border: 1px solid var(--border);
 }
 
 .nav-item,
@@ -1697,19 +1753,31 @@ input:focus-visible {
 .server-action,
 .subtle-button,
 .icon-button {
-  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
 .nav-item-active {
-  background: linear-gradient(100deg, rgba(151, 122, 246, 0.23), rgba(86, 106, 184, 0.09));
-  box-shadow: inset 0 0 0 1px rgba(181, 159, 255, 0.09);
+  background: var(--glass-active-bg);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--glass-accent-border);
 }
 
-.brand-symbol,
+.brand-symbol {
+  background: linear-gradient(145deg, #6366f1, #4338ca);
+  box-shadow: none;
+}
+
 .metric-icon,
 .server-avatar,
 .empty-icon {
-  box-shadow: 0 0 26px rgba(137, 105, 255, 0.13);
+  background: var(--glass-active-bg);
+  color: var(--glass-accent-text);
+  box-shadow: none;
+}
+
+.eyebrow-dot,
+.status-indicator {
+  animation: none;
 }
 
 .ticket-table-wrap {
@@ -1718,11 +1786,17 @@ input:focus-visible {
 }
 
 .ticket-table tbody tr {
-  transition: background 160ms ease;
+  transition: background 140ms ease;
 }
 
 .ticket-table tbody tr:hover {
-  background: rgba(172, 150, 255, 0.055);
+  background: var(--glass-subtle-bg);
+}
+
+.ticket-table th,
+.ticket-table td,
+.ticket-type-row {
+  border-bottom-color: var(--border);
 }
 
 button:focus-visible,
@@ -1730,8 +1804,8 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgba(179, 157, 255, 0.85);
-  outline-offset: 3px;
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1978,3 +2052,164 @@ textarea:focus-visible {
 .inline-options{display:flex;flex-direction:column;gap:9px}
 .custom-command-stats{display:grid;gap:6px;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;color:var(--muted,#a6a4bb);font-size:11px}
 @media(max-width:900px){.custom-command-layout{grid-template-columns:1fr}}
+
+/* Semantic theme-aware overrides for legacy dashboard editors */
+.ticket-form-grid input,
+.ticket-form-grid select,
+.ticket-form-grid textarea,
+.ticket-editor input:not([type=checkbox]):not([type=color]),
+.ticket-editor select,
+.ticket-editor textarea,
+.audit-channel-label select,
+.general-settings-card label input,
+.automod-card input:not([type=checkbox]),
+.automod-card textarea,
+.automod-card select,
+.automod-fields input,
+.role-setting-field select,
+.custom-command-editor input:not([type=checkbox]),
+.custom-command-editor textarea,
+.custom-command-editor select,
+.role-restrictions select {
+  background: var(--glass-input-bg);
+  border-color: var(--glass-input-border);
+  color: var(--foreground);
+}
+
+.ticket-question-editor,
+.ticket-role-columns>div,
+.welcome-variable-help,
+.welcome-variable-list>div,
+.audit-event-row,
+.feature-row,
+.prefix-example,
+.command-usage-row,
+.automod-toggle,
+.health-check-row,
+.backup-includes,
+.custom-command-row,
+.role-restrictions,
+.custom-command-stats {
+  background: var(--glass-subtle-bg);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.ticket-editor-section,
+.audit-event-list {
+  border-top-color: var(--border);
+}
+
+.ticket-check,
+.backup-includes span,
+.role-restrictions strong,
+.quick-links button,
+.server-card-info h2,
+.servers-heading h1,
+.page-heading h1,
+.panel-heading h3,
+.welcome-banner h2 {
+  color: var(--foreground);
+}
+
+.prefix-example code,
+.command-usage-row code,
+.welcome-variable-list code,
+.custom-command-row code,
+.template-help code,
+.ticket-editor .text-button,
+.ticket-dashboard-content .text-button,
+.custom-command-counter {
+  color: var(--glass-accent-text);
+}
+
+.primary-button {
+  background: #4f46e5;
+  border-color: #4338ca;
+  color: #ffffff;
+}
+
+.dark .primary-button {
+  background: #6366f1;
+  border-color: #818cf8;
+  color: #ffffff;
+}
+
+.primary-button:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.feature-state.on,
+.automod-status.active,
+.health-pill.good,
+.health-check-icon.ok,
+.health-check-status.ok,
+.health-good-text {
+  background: var(--glass-good-bg);
+  color: var(--glass-good-text);
+}
+
+.health-good-text {
+  background: transparent;
+}
+
+.health-pill.warning,
+.health-check-icon.missing,
+.health-check-status.missing {
+  background: var(--glass-warn-bg);
+  color: var(--glass-warn-text);
+}
+
+.feature-state.off,
+.health-bad-text {
+  background: var(--glass-bad-bg);
+  color: var(--glass-bad-text);
+}
+
+.health-bad-text {
+  background: transparent;
+}
+
+.backup-warning {
+  background: var(--glass-warn-bg);
+  border-color: var(--border);
+  color: var(--glass-warn-text);
+}
+
+.icon-button {
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.icon-button:hover {
+  color: var(--foreground);
+}
+
+.icon-button.danger,
+.ticket-row-actions .danger,
+.ticket-editor .text-button.danger {
+  color: var(--glass-bad-text);
+}
+
+.servers-account,
+.servers-error,
+.servers-message,
+.server-no-access {
+  color: var(--foreground);
+}
+
+.servers-search input,
+.search-box input {
+  color: var(--foreground);
+  background: transparent;
+}
+
+.servers-search input::placeholder,
+.search-box input::placeholder {
+  color: var(--muted);
+}
+
+.sidebar-divider {
+  background: var(--border);
+}
+
